@@ -505,6 +505,8 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 #dlg{top:calc(env(safe-area-inset-top,0px) + 28px);max-height:calc(100vh - env(safe-area-inset-top,0px) - 130px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 130px)}
 .dlgh{padding:16px 2px 10px;margin:0 0 4px}
 .dlgx{margin-right:2px}
+
+#v-list .mrow{grid-template-columns:minmax(0,1fr) auto auto}
 </style>
 </head>
 <body>
@@ -1082,8 +1084,7 @@ function renderList(){
   v.innerHTML=`<div class="blk mint tab"><div class="gh"><span class="badge">${IC.task}</span><h3>챙길 목록</h3><span class="num">${S.items.length}</span></div>`+(listMore?sorted:sorted.slice(0,5)).map(it=>{
     const rep=it.kind==='task'||it.kind==='event'||it.kind==='dday'?(it.date||'날짜 없음'):(!it.days||!it.days.length||it.days.length===7?'매일':[...it.days].sort().map(d=>WD[d]).join(' '));
     return `<div class="mrow"><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">${KIND[it.kind]}</span><span class="num">${esc(it.time||'')}</span><span>${esc(rep)}${it.every>1?` · ${it.every}일마다`:''}${it.until?` · ~${esc(it.until)}`:''}${it.meal?` · ${esc(it.meal)}`:''}</span>${remain(it)!==null?`<span>${esc(stockTxt(it))}</span>`:''}</div></div>
-      ${(it.cp||(it.kind==='med'&&typeof it.stock==='number'))?`<a class="pillb sm solid" href="${esc(cpUrl(it))}" target="_blank" rel="noopener noreferrer">URL</a>`:'<span></span>'}<button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button>
-      <button class="pillb" data-d="${esc(it.id)}" aria-label="${esc(it.name)} 삭제">삭제</button></div>`}).join('')
+      ${(it.cp||(it.kind==='med'&&typeof it.stock==='number'))?`<a class="pillb sm solid" href="${esc(cpUrl(it))}" target="_blank" rel="noopener noreferrer">URL</a>`:'<span></span>'}<button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div>`}).join('')
     +(sorted.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="lmore">${listMore?'접기 −':`더보기 +${sorted.length-5}`}</button></div>`:'')
     +`<div class="btns" style="justify-content:flex-start;margin-top:14px"><button class="pillb solid" id="notif">휴대폰 알림 켜기 시도</button></div></div>
     ${moodLogBlk()}
