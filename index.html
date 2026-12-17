@@ -430,6 +430,20 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .grow{padding:10px 0;border-top:1px solid rgba(0,0,0,.15)}.grow:first-child{border-top:0;padding-top:0}.gin input{flex:1;min-width:0;padding:10px 14px;border-radius:99px;border:0;background:rgba(255,255,255,.7);color:#131313;font:inherit;margin:8px 0}
 .gbars{display:flex;gap:6px;align-items:flex-end;height:64px}.gbars i{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;position:relative}.gbars i b{display:block;width:100%;background:rgba(0,0,0,.35);border-radius:6px 6px 2px 2px;min-height:3px}.gbars i b.ok{background:#131313}.gbars small{font-size:10px;font-weight:700;color:#131313}
 .rrow{padding:9px 0;border-top:1px solid rgba(0,0,0,.18);font-size:14px}.sw-rep{display:flex;justify-content:center}
+.hero2{position:relative}.mhero{position:absolute;top:14px;right:14px;width:92px;height:92px;pointer-events:none;z-index:2}
+.mch{position:absolute;left:4px;top:8px;display:block;transform-origin:50% 90%}.wth{position:absolute;right:0;top:0;font-size:28px;line-height:1}
+.rain{position:absolute;left:10px;top:-2px;width:70px;height:92px;overflow:hidden}.rain i{position:absolute;top:0;width:3px;height:10px;border-radius:3px;background:#6fb6ff;opacity:0;animation:rdrop 1s linear infinite}.rain i:nth-child(1){left:10px}.rain i:nth-child(2){left:26px;animation-delay:.3s}.rain i:nth-child(3){left:42px;animation-delay:.6s}.rain i:nth-child(4){left:58px;animation-delay:.15s}
+@keyframes rdrop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(86px);opacity:0}}
+.mo5{animation:mhop .85s ease-in-out infinite}.mo4{animation:msway 2.4s ease-in-out infinite}.mo3{animation:mfloat 3s ease-in-out infinite}.mo2{animation:mdroop 2.6s ease-in-out infinite}.mo1{animation:mshake .45s linear infinite}
+@keyframes mhop{0%,100%{transform:translateY(0) scale(1.04,.94)}35%{transform:translateY(-14px) scale(.97,1.05)}65%{transform:translateY(-14px)}85%{transform:translateY(0) scale(1.05,.92)}}
+@keyframes msway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}@keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes mdroop{0%,100%{transform:translateY(4px) scale(1,.95)}50%{transform:translateY(8px) scale(1.03,.9)}}@keyframes mshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.w1{animation:wspin 8s linear infinite}.w2,.w3{animation:wdrift 3s ease-in-out infinite}.w4{animation:wbob .8s ease-in-out infinite}.w5{animation:wbob 1.6s ease-in-out infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}@keyframes wdrift{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}@keyframes wbob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.mch,.wth,.rain i{animation:none!important}}
+.mrw2{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mj{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:8px 2px 6px;border-radius:18px;color:#131313;background:rgba(255,255,255,.5)}.mj svg{width:100%;max-width:54px;height:auto}.mj span{background:rgba(255,255,255,.8);border-radius:99px;padding:2px 8px}
+.mt5{background:#ffe0e6}.mt4{background:#fff0cc}.mt3{background:#eaf5cc}.mt2{background:#e3e6ff}.mt1{background:#ffd9dc}.mj[aria-pressed=true]{border-color:#131313;box-shadow:0 0 0 2px #131313 inset}
+.wrw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.wj{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:16px;border:2px solid transparent;background:rgba(255,255,255,.55);color:#131313;font-size:11px;font-weight:800;cursor:pointer}.wj i{font-style:normal;font-size:22px}.wj[aria-pressed=true]{border-color:#131313;background:#fff}
 </style>
 </head>
 <body>
@@ -744,7 +758,7 @@ function renderHero(list){
   const remain=list.filter(x=>!x.done);
   const nextMed=remain.find(x=>x.it.kind!=='event'&&x.it.time);
   const sumTxt=!n?'오늘은 챙길 게 없어요':d===n?`오늘 ${n}개 모두 완료`:`오늘 ${n}개 중 ${d}개 완료 · 남은 ${n-d}개${late?` · 놓친 ${late}개`:''}`;
-  $('#stat').innerHTML=`<div class="htx"><h2>Daily<br>Check</h2>${n?`<div class="hleft"><b class="num">${n-d}</b><span>${n-d?'개 남았어요':'다 했어요 🎉'}</span></div>`:''}
+  $('#stat').innerHTML=`<div class="htx">${moodHero()}<h2>Daily<br>Check</h2>${n?`<div class="hleft"><b class="num">${n-d}</b><span>${n-d?'개 남았어요':'다 했어요 🎉'}</span></div>`:''}
     <div class="hsum"><b>요약</b><span>${esc(sumTxt)}</span>${nextMed?`<span>다음 ${esc(nextMed.it.time)} ${esc(nextMed.it.name)}</span>`:''}</div>
     ${needOrder().length?`<div class="hsum"><b>주문 필요</b><span>${esc(needOrder().map(x=>x.name).join(', '))}</span></div>`:''}
     <div class="hev"><b>다가오는 일정</b>${evs.length?evs.map(it=>`<button data-cd="${esc(it.date)}"><span class="num"><b class="dd">${ddy(it.date)}</b> ${mdw(it.date)} ${esc(it.time||'종일')}</span><span>${esc(it.name)}</span></button>`).join(''):'<span>예정된 일정이 없어요</span>'}</div>
@@ -769,8 +783,8 @@ function itemRow(x){
 
 
 const ordBy=(key,arr,id)=>{const o=S.settings?.orders?.[key];if(!o||!o.length)return arr;const ix=x=>{const i=o.indexOf(id(x));return i<0?1e6:i};return arr.map((x,i)=>[x,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(a=>a[0])};
-const SEC_DEF=['hero','late','week','cal','banner','rec','order','plan','task','wrap','mood','goal','upcoming','report','wgrid','month'];
-const secOrder=()=>{if((S.settings?.orderV||0)<2)return SEC_DEF;const r=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));SEC_DEF.forEach((k,i)=>{if(r.includes(k))return;const q=SEC_DEF[i-1],jx=q?r.indexOf(q):-1;r.splice(jx<0?r.length:jx+1,0,k)});return r};
+const SEC_DEF=['hero','mood','late','week','cal','banner','rec','order','plan','task','wrap','goal','upcoming','report','wgrid','month'];
+const secOrder=()=>{if((S.settings?.orderV||0)<3)return SEC_DEF;const r=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));SEC_DEF.forEach((k,i)=>{if(r.includes(k))return;const q=SEC_DEF[i-1],jx=q?r.indexOf(q):-1;r.splice(jx<0?r.length:jx+1,0,k)});return r};
 function applyOrder(){const o=secOrder().filter(k=>k!=='rec');document.querySelectorAll('.sw').forEach(el=>{const k=el.dataset.sec;el.style.order=k==='rec'?(o.indexOf('week')+1)*2+1:(o.indexOf(k)+1)*2})}
 const vkOn=()=>null;
 function recBlk(k){
@@ -794,12 +808,34 @@ function wrapBlk(list){
   const rem=list.filter(x=>!x.done&&x.it.kind!=='event'&&!sk[x.it.id]);if(!rem.length)return '';
   return `<h2 class="sec">하루 마무리</h2><div class="blk sky wrapb"><p class="sdesc" style="margin:0 0 10px">아직 못 한 게 ${rem.length}개 있어요. 지금 할까요, 내일로 넘길까요?</p>`+rem.map(x=>`<div class="wrow"><span class="nm">${esc(x.it.name)}</span><span class="wbt"><button class="pillb solid sm" data-t="${esc(x.it.id)}">${x.it.kind==='med'?'먹었어요':'했어요'}</button><button class="pillb sm" data-wsk="${esc(x.it.id)}">${x.it.kind==='task'?'내일로':'건너뛰기'}</button></span></div>`).join('')+'</div>';
 }
+const MLAB=['','최악','별로','보통','좋음','최고'],WTH=['','☀️','⛅','☁️','🌧️','❄️'],WLAB=['','맑음','구름','흐림','비','눈'];
+function moodSvg(c,z){
+  const E='#2b2a6e',W='<circle cx="38" cy="48" r="6.5" fill="#fff"/><circle cx="62" cy="48" r="6.5" fill="#fff"/>';
+  const st=`fill="none" stroke="${E}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
+  const sh={5:'<g style="filter:blur(1.6px)" fill="#ff9fb2"><circle cx="34" cy="46" r="21"/><circle cx="62" cy="40" r="23"/><circle cx="50" cy="62" r="25"/><circle cx="29" cy="62" r="17"/><circle cx="72" cy="62" r="17"/></g>',
+    4:'<g style="filter:blur(1.6px)"><rect x="22" y="22" width="56" height="56" rx="16" transform="rotate(45 50 50)" fill="#f8b84a"/></g>',
+    3:'<g style="filter:blur(1.6px)"><rect x="18" y="20" width="62" height="62" rx="18" fill="#b6d36a"/></g>',
+    2:'<g style="filter:blur(1.6px)"><path d="M20 70Q16 34 40 28Q52 18 64 28Q86 34 80 68Q76 84 50 82Q26 84 20 70Z" fill="#9ea6f4"/></g>',
+    1:'<g style="filter:blur(1.6px)" fill="#f27c88"><circle cx="38" cy="38" r="20"/><circle cx="64" cy="40" r="20"/><circle cx="38" cy="64" r="20"/><circle cx="64" cy="64" r="20"/></g>'}[c];
+  const fc={5:`<path ${st} d="M30 47q7-8 14 0M56 47q7-8 14 0M42 60q8 8 16 0"/>`,
+    4:`<path ${st} d="M31 47q7 6 14 0M55 47q7 6 14 0M44 60q6 4 12 0"/>`,
+    3:`${W}<circle cx="40" cy="48" r="3" fill="${E}"/><circle cx="64" cy="48" r="3" fill="${E}"/><path ${st} d="M44 63h12"/>`,
+    2:`${W}<circle cx="38" cy="50" r="3" fill="${E}"/><circle cx="62" cy="50" r="3" fill="${E}"/><path ${st} d="M30 38l14 5M70 38l-14 5M43 66q7-6 14 0"/><path d="M33 58q4 6 0 9q-4-3 0-9z" fill="#6fb6ff"/>`,
+    1:`${W}<circle cx="42" cy="50" r="3" fill="${E}"/><circle cx="58" cy="50" r="3" fill="${E}"/><path ${st} d="M28 36l17 8M72 36l-17 8M42 68q8-8 16 0"/>`}[c];
+  return `<svg viewBox="0 0 100 100" width="${z}" height="${z}" aria-hidden="true">${sh}${fc}</svg>`;
+}
+function moodHero(){
+  const m=day(dkey(new Date())).mood||{};if(!m.c&&!m.w)return '';
+  const rain=(m.c&&m.c<=2)||m.w===4;
+  return `<div class="mhero">${m.c?`<span class="mch mo${m.c}">${moodSvg(m.c,76)}</span>`:''}${rain?'<span class="rain"><i></i><i></i><i></i><i></i></span>':''}${m.w?`<span class="wth w${m.w}">${WTH[m.w]}</span>`:''}</div>`;
+}
 function moodBlk(){
   const k=dkey(new Date()),m=day(k).mood||{};
   let tip='';const ds=Object.keys(S.days).filter(d=>S.days[d]?.mood?.c);
   if(ds.length>=4){const A=[],B=[];ds.forEach(d=>{const dt=pk(d),ck=S.days[d].checks||{},rs=S.items.filter(it=>it.kind==='med'&&appliesOn(it,dt)&&(!it.created||it.created<=d));if(!rs.length)return;(rs.every(it=>ck[it.id])?A:B).push(S.days[d].mood.c)});
     const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);if(A.length>=2&&B.length>=2)tip=`<p class="sdesc" style="margin:10px 0 0">약을 다 챙긴 날 컨디션 평균 <b>${av(A)}</b> · 놓친 날 <b>${av(B)}</b> (5점 만점)</p>`}
-  return `<h2 class="sec">오늘 컨디션</h2><div class="blk lime moodb"><div class="mrw2">${MOODS.map((e,i)=>`<button class="mj" aria-pressed="${m.c===i+1}" data-mc="${i+1}" aria-label="컨디션 ${i+1}점">${e}</button>`).join('')}</div>
+  return `<h2 class="sec">오늘 컨디션 · 날씨</h2><div class="blk lime moodb"><div class="mrw2">${[5,4,3,2,1].map(c=>`<button class="mj mt${c}" aria-pressed="${m.c===c}" data-mc="${c}" aria-label="컨디션 ${MLAB[c]}">${moodSvg(c,54)}<span>${MLAB[c]}</span></button>`).join('')}</div>
+    <div class="wrw">${[1,2,3,4,5].map(w=>`<button class="wj" aria-pressed="${m.w===w}" data-mw="${w}" aria-label="날씨 ${WLAB[w]}"><i>${WTH[w]}</i><span>${WLAB[w]}</span></button>`).join('')}</div>
     <div class="btns" style="justify-content:flex-start;margin-top:10px">${SLEEPS.map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}">수면 ${t}</button>`).join('')}</div>
     <input id="mood-n" maxlength="40" placeholder="한 줄 메모 (예: 두통, 피곤)" value="${esc(m.n||'')}" aria-label="컨디션 메모">${tip}</div>`;
 }
@@ -1034,7 +1070,7 @@ function dragEnd(){
   st.el.classList.remove('drag');st.el.style.transform='';document.body.classList.remove('dragging');
   if(st.full){
     if(st.inner){const k=st.cont.dataset.sort;S.settings={...(S.settings||{}),orders:{...(S.settings?.orders||{}),[k]:st.full}}}
-    else S.settings={...(S.settings||{}),order:st.full,orderV:2};
+    else S.settings={...(S.settings||{}),order:st.full,orderV:3};
     saveCfg();toast('순서를 바꿨어요')}
   render();
 }
@@ -1192,7 +1228,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);render();return}
   if(b.dataset.sn){const [i,m]=b.dataset.sn.split('|');snooze(i,+m);return}
   if(b.dataset.wsk){const it=S.items.find(x=>x.id===b.dataset.wsk);if(it){if(it.kind==='task'){const t=new Date();t.setDate(t.getDate()+1);it.date=dkey(t);saveCfg();toast(`${it.name} 내일로 넘겼어요`)}else{const k=dkey(new Date());(day(k).skip=day(k).skip||{})[it.id]=1;saveDay(k);toast(`${it.name} 오늘은 건너뛰었어요`)}render()}return}
-  if(b.dataset.mc||b.dataset.ms){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{};if(b.dataset.mc)m.c=m.c===+b.dataset.mc?0:+b.dataset.mc;if(b.dataset.ms)m.s=m.s===+b.dataset.ms?0:+b.dataset.ms;saveDay(k);render();return}
+  if(b.dataset.mc||b.dataset.ms||b.dataset.mw){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{};if(b.dataset.mc)m.c=m.c===+b.dataset.mc?0:+b.dataset.mc;if(b.dataset.ms)m.s=m.s===+b.dataset.ms?0:+b.dataset.ms;if(b.dataset.mw)m.w=m.w===+b.dataset.mw?0:+b.dataset.mw;saveDay(k);render();return}
   if(b.dataset.gs){const id=b.dataset.gs,it=S.items.find(x=>x.id===id),inp=document.querySelector(`[data-gi="${CSS.escape(id)}"]`);if(it&&inp){const v=parseFloat(inp.value),k=dkey(new Date());if(isNaN(v)||v<0){toast('숫자를 입력해 주세요');return}
     (day(k).qty=day(k).qty||{})[id]=v;saveDay(k);if(v>=it.goal.n&&!day(k).checks[id]){toggle(id,true);toast(`${it.name} 목표 달성! 자동으로 체크했어요`)}else{render();toast('기록했어요')}}return}
   if(b.id==='rep-t'){repOpen=!repOpen;render();return}
