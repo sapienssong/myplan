@@ -808,8 +808,9 @@ function itemRow(x){
 const ordBy=(key,arr,id)=>{const o=S.settings?.orders?.[key];if(!o||!o.length)return arr;const ix=x=>{const i=o.indexOf(id(x));return i<0?1e6:i};return arr.map((x,i)=>[x,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(a=>a[0])};
 const SEC_DEF=['mood','hero','dday','late','week','cal','banner','rec','order','plan','task','wrap','goal','upcoming','report','wgrid','month'];
 const secOrder=()=>{if((S.settings?.orderV||0)<4)return SEC_DEF;const r=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));SEC_DEF.forEach((k,i)=>{if(r.includes(k))return;const q=SEC_DEF[i-1],jx=q?r.indexOf(q):-1;r.splice(jx<0?r.length:jx+1,0,k)});return r};
-function applyOrder(){const o=secOrder().filter(k=>k!=='rec');document.querySelectorAll('.sw').forEach(el=>{const k=el.dataset.sec;el.style.order=k==='rec'?(o.indexOf('week')+1)*2+1:(o.indexOf(k)+1)*2})}
+function applyOrder(){const o=secOrder().filter(k=>k!=='rec');document.querySelectorAll('.sw').forEach(el=>{const k=el.dataset.sec;el.style.order=k==='rec'?200:(o.indexOf(k)+1)*2})}
 const vkOn=()=>{const t=dkey(new Date());return calSel&&calSel<t?calSel:null};
+let recMore=false;
 function recBlk(k){
   const E=dayEntries(k),tk=dkey(new Date()),fut=k>tk;
   const done=E.rc.filter(it=>E.ck[it.id]).length,tot=E.rc.length,pc=tot?Math.round(done/tot*100):0;
@@ -819,7 +820,7 @@ function recBlk(k){
   const tkr=it=>`<div class="item ${it.doneAt?'done':''}"><span class="chk" aria-hidden="true">${it.doneAt?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">할 일</span></div></div><div class="tcol"></div></div>`;
   const _y=new Date();_y.setDate(_y.getDate()-1);
   return `<h2 class="sec">${k===dkey(_y)?'어제의 이행률':fmtD(k)+(fut?' 예정':' 이행률')}</h2><div class="blk lime recb"><div class="wsum"><div><small>${fut?'이 날 예정':'이 날 이행률'}</small><span class="num">${fut?tot+'개':pc+'<sup>%</sup>'}</span></div><span class="wcnt">${fut?'':`${done}번 챙김${tot-done?`<br>${tot-done}번 놓침`:''}`}</span></div>
-    ${E.rc.map(row).join('')}${E.ev.map(evr).join('')}${E.tk.map(tkr).join('')}${!E.rc.length&&!E.ev.length&&!E.tk.length?'<p style="margin:6px 0">이 날은 기록이 없어요.</p>':''}
+    ${(()=>{const all=[...E.rc.map(row),...E.ev.map(evr),...E.tk.map(tkr)];return (recMore?all:all.slice(0,5)).join('')+(all.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="rec-more">${recMore?'접기 −':`더보기 +${all.length-5}`}</button></div>`:'')})()}${!E.rc.length&&!E.ev.length&&!E.tk.length?'<p style="margin:6px 0">이 날은 기록이 없어요.</p>':''}
     <div class="btns" style="justify-content:flex-start;margin-top:12px"><button class="pillb solid" data-wd="${tk}">오늘로 돌아가기</button></div></div>`;
 }
 
@@ -1281,6 +1282,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.rt){fTimes=fTimes.filter(x=>x!==b.dataset.rt);paintMt();return}
   if(b.id==='ob-add'){openForm(null);return}
   if(b.dataset.pd){calSel=b.dataset.pd;const d=pk(calSel);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(calSel).then(()=>render());render();return}
+  if(b.id==='rec-more'){recMore=!recMore;render();return}
   if(b.id==='lmore'){listMore=!listMore;renderList();return}
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(k).then(()=>render());render();return}
   if(b.dataset.sn){const [i,m]=b.dataset.sn.split('|');snooze(i,+m);return}
