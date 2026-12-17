@@ -1065,7 +1065,7 @@ function calParts(att){
       <div class="cal">${cells}</div>
       <div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="ctoday">오늘로</button></div></div>`;
   const dayB=`<div class="blk pink tab" style="--tx:66%"><div class="gh"><span class="badge">${IC.cal}</span><h3>${fmtD(calSel)}${calSel>=today?` <b class="dd">${ddy(calSel)}</b>`:''}</h3><button class="pillb solid" id="cadd">+ 일정</button></div>
-      ${E.ev.length?E.ev.map(evRow).join(''):'<p style="margin:6px 0">이 날은 일정이 없어요.</p>'}
+      ${E.ev.length?E.ev.map(evRow).join(''):`<p style="margin:6px 0">${E.past?'이 날은 일정이 없었어요.':'이 날은 일정이 없어요.'}</p>`}
       ${E.tk.map(it=>`<div class="item ${it.doneAt?'done':''}"><span class="chk" aria-hidden="true">${it.doneAt?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">할 일</span></div></div><span class="time num">${esc(it.time||'')}</span></div>`).join('')}
     </div>`;
   const upB=`<div class="blk lime tab" style="--tx:58%"><div class="gh"><span class="badge">${IC.any}</span><h3>다가오는 일정</h3></div>
