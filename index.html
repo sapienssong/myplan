@@ -444,6 +444,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .mrw2{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mj{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:8px 2px 6px;border-radius:18px;color:#131313;background:rgba(255,255,255,.5)}.mj svg{width:100%;max-width:54px;height:auto}.mj span{background:rgba(255,255,255,.8);border-radius:99px;padding:2px 8px}
 .mt5{background:#ffe0e6}.mt4{background:#fff0cc}.mt3{background:#eaf5cc}.mt2{background:#e3e6ff}.mt1{background:#ffd9dc}.mj[aria-pressed=true]{border-color:#131313;box-shadow:0 0 0 2px #131313 inset}
 .wrw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.wj{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:16px;border:2px solid transparent;background:rgba(255,255,255,.55);color:#131313;font-size:11px;font-weight:800;cursor:pointer}.wj i{font-style:normal;font-size:22px}.wj[aria-pressed=true]{border-color:#131313;background:#fff}
+.mch,.wth,.rain,.rain i{animation:none!important}.rain{display:none}.mj svg{max-width:62px}
 </style>
 </head>
 <body>
@@ -810,24 +811,27 @@ function wrapBlk(list){
 }
 const MLAB=['','최악','별로','보통','좋음','최고'],WTH=['','☀️','⛅','☁️','🌧️','❄️'],WLAB=['','맑음','구름','흐림','비','눈'];
 function moodSvg(c,z){
-  const E='#2b2a6e',W='<circle cx="38" cy="48" r="6.5" fill="#fff"/><circle cx="62" cy="48" r="6.5" fill="#fff"/>';
-  const st=`fill="none" stroke="${E}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
-  const sh={5:'<g style="filter:blur(1.6px)" fill="#ff9fb2"><circle cx="34" cy="46" r="21"/><circle cx="62" cy="40" r="23"/><circle cx="50" cy="62" r="25"/><circle cx="29" cy="62" r="17"/><circle cx="72" cy="62" r="17"/></g>',
-    4:'<g style="filter:blur(1.6px)"><rect x="22" y="22" width="56" height="56" rx="16" transform="rotate(45 50 50)" fill="#f8b84a"/></g>',
-    3:'<g style="filter:blur(1.6px)"><rect x="18" y="20" width="62" height="62" rx="18" fill="#b6d36a"/></g>',
-    2:'<g style="filter:blur(1.6px)"><path d="M20 70Q16 34 40 28Q52 18 64 28Q86 34 80 68Q76 84 50 82Q26 84 20 70Z" fill="#9ea6f4"/></g>',
-    1:'<g style="filter:blur(1.6px)" fill="#f27c88"><circle cx="38" cy="38" r="20"/><circle cx="64" cy="40" r="20"/><circle cx="38" cy="64" r="20"/><circle cx="64" cy="64" r="20"/></g>'}[c];
-  const fc={5:`<path ${st} d="M30 47q7-8 14 0M56 47q7-8 14 0M42 60q8 8 16 0"/>`,
-    4:`<path ${st} d="M31 47q7 6 14 0M55 47q7 6 14 0M44 60q6 4 12 0"/>`,
-    3:`${W}<circle cx="40" cy="48" r="3" fill="${E}"/><circle cx="64" cy="48" r="3" fill="${E}"/><path ${st} d="M44 63h12"/>`,
-    2:`${W}<circle cx="38" cy="50" r="3" fill="${E}"/><circle cx="62" cy="50" r="3" fill="${E}"/><path ${st} d="M30 38l14 5M70 38l-14 5M43 66q7-6 14 0"/><path d="M33 58q4 6 0 9q-4-3 0-9z" fill="#6fb6ff"/>`,
-    1:`${W}<circle cx="42" cy="50" r="3" fill="${E}"/><circle cx="58" cy="50" r="3" fill="${E}"/><path ${st} d="M28 36l17 8M72 36l-17 8M42 68q8-8 16 0"/>`}[c];
-  return `<svg viewBox="0 0 100 100" width="${z}" height="${z}" aria-hidden="true">${sh}${fc}</svg>`;
+  const E='#2b2a6e',st=`fill="none" stroke="${E}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"`;
+  const G={5:['#ffd6df','#ff8da6'],4:['#ffe7a8','#f4a636'],3:['#e3f0a6','#9fc653'],2:['#cfd3ff','#8790ec'],1:['#ffb0b4','#e9606e']}[c];
+  const eye=(x,y,px=0,py=0,r=10.5)=>`<ellipse cx="${x}" cy="${y}" rx="${r*.85}" ry="${r}" fill="#fff"/><circle cx="${x+px}" cy="${y+py}" r="${r*.5}" fill="${E}"/><circle cx="${x+px-1.4}" cy="${y+py-1.8}" r="1.5" fill="#fff"/>`;
+  const cheek='<ellipse cx="34" cy="76" rx="7" ry="4" fill="#ff6f95" opacity=".38"/><ellipse cx="86" cy="76" rx="7" ry="4" fill="#ff6f95" opacity=".38"/>';
+  const body={5:'<circle cx="40" cy="60" r="22"/><circle cx="72" cy="52" r="26"/><circle cx="60" cy="78" r="28"/><circle cx="36" cy="80" r="19"/><circle cx="87" cy="78" r="19"/><circle cx="54" cy="40" r="19"/>',
+    4:'<rect x="24" y="24" width="72" height="72" rx="22" transform="rotate(45 60 60)"/>',
+    3:'<path d="M50 20H82Q100 20 100 40V90Q100 100 90 100H38Q20 100 20 82V50Q20 20 50 20Z"/>',
+    2:'<path d="M22 84Q15 42 43 30Q60 20 80 31Q106 44 98 82Q94 104 60 104Q28 104 22 84Z"/>',
+    1:'<circle cx="43" cy="43" r="26"/><circle cx="77" cy="43" r="26"/><circle cx="43" cy="77" r="26"/><circle cx="77" cy="77" r="26"/><rect x="43" y="43" width="34" height="34"/>'}[c];
+  const face={5:`<path ${st} d="M33 60q8-10 16 0M71 60q8-10 16 0"/><path ${st} d="M50 74q10 11 20 0"/>${cheek}`,
+    4:`<path ${st} d="M33 59q8 8 16 0M71 59q8 8 16 0"/><path ${st} d="M52 75q8 6 16 0"/>${cheek}`,
+    3:`${eye(46,62,1.5,-1.5)}${eye(74,62,1.5,-1.5)}<path ${st} d="M53 78h14"/>${cheek}`,
+    2:`${eye(46,64,0,2)}${eye(74,64,0,2)}<path ${st} d="M34 53l22-6M86 53l-22-6M51 82q9-8 18 0"/><path d="M39 74q6 8 0 13q-6-5 0-13z" fill="#7cc2ff"/><circle cx="38" cy="82" r="1.5" fill="#fff"/>`,
+    1:`${eye(46,64,0,1,8.5)}${eye(74,64,0,1,8.5)}<path ${st} d="M31 46l24 11M89 46l-24 11M48 83q12-11 24 0"/>${cheek}`}[c];
+  const id='g'+c;
+  return `<svg viewBox="0 0 120 120" width="${z}" height="${z}" aria-hidden="true"><defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="44" cy="38" r="86"><stop offset="0" stop-color="${G[0]}"/><stop offset="1" stop-color="${G[1]}"/></radialGradient><filter id="fb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter><filter id="fs" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs><ellipse cx="60" cy="110" rx="30" ry="5" fill="#000" opacity=".13" filter="url(#fs)"/><g fill="url(#${id})" filter="url(#fb)">${body}</g><ellipse cx="42" cy="36" rx="16" ry="8" transform="rotate(-30 42 36)" fill="#fff" opacity=".4" filter="url(#fs)"/>${face}</svg>`;
 }
 function moodHero(){
   const m=day(dkey(new Date())).mood||{};if(!m.c&&!m.w)return '';
   const rain=(m.c&&m.c<=2)||m.w===4;
-  return `<div class="mhero">${m.c?`<span class="mch mo${m.c}">${moodSvg(m.c,76)}</span>`:''}${rain?'<span class="rain"><i></i><i></i><i></i><i></i></span>':''}${m.w?`<span class="wth w${m.w}">${WTH[m.w]}</span>`:''}</div>`;
+  return `<div class="mhero">${m.c?`<span class="mch mo${m.c}">${moodSvg(m.c,76)}</span>`:''}${m.w?`<span class="wth w${m.w}">${WTH[m.w]}</span>`:''}</div>`;
 }
 function moodBlk(){
   const k=dkey(new Date()),m=day(k).mood||{};
