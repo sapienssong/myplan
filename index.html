@@ -777,7 +777,7 @@ function recBlk(k){
 function nowBlk(list){
   const a=ordBy('now',list.filter(x=>x.ovd),x=>x.it.id);if(!a.length)return '';
   return `<h2 class="sec">지금 챙길 시간이에요</h2><div class="blk pink nowb" data-sort="now">`+a.map(x=>{const it=x.it,n=snzN(it.id);
-    return `<div class="nrow" data-k="${esc(it.id)}"><div class="nt"><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="num">${it.time?esc(it.time):'오늘 중'}</span>${x.late?'<span class="tag warn">늦었어요</span>':''}${n?`<span class="tag">${n}번 미룸</span>`:''}</div></div><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div>
+    return `<div class="nrow" data-k="${esc(it.id)}"><div class="nt"><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">${KIND[it.kind]}</span><span class="num">${it.time?esc(it.time):'오늘 중'}</span>${x.late?'<span class="tag warn">늦었어요</span>':''}${n?`<span class="tag">${n}번 미룸</span>`:''}</div></div><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div>
     <div class="nbtn"><button class="pillb solid sm" data-t="${esc(it.id)}">${it.kind==='med'?'먹었어요':'했어요'}</button><button class="pillb sm" data-sn="${esc(it.id)}|30">30분 뒤</button><button class="pillb sm" data-sn="${esc(it.id)}|60">1시간 뒤</button></div></div>`}).join('')+'</div>';
 }
 async function monthBlk(){
@@ -818,10 +818,10 @@ function renderToday(list){
   else if(!list.length){secs.plan='<h2 class="sec">오늘의 플랜</h2><p class="legend">오늘은 챙길 게 없어요. 아래 추가 버튼으로 넣을 수 있어요.</p>'}
   else{
   const groups={};
-  for(const x of list){const g=x.it.kind==='task'?'오늘 할 일':x.it.kind==='event'?'오늘 일정':slot(x.t);(groups[g]=groups[g]||[]).push(x)}
-  const order=[['오늘 일정','cal'],['아침','sun'],['점심','noon'],['저녁','eve'],['자기 전','moon'],['시간 상관없이','any'],['오늘 할 일','task']];
+  for(const x of list){const g={med:'약',routine:'루틴',task:'오늘 할 일',event:'오늘 일정'}[x.it.kind]||'루틴';(groups[g]=groups[g]||[]).push(x)}
+  const order=[['약','med'],['루틴','sun'],['오늘 할 일','task'],['오늘 일정','cal']];
   secs.plan='<h2 class="sec">오늘의 플랜</h2><div class="plan" data-sort="plan:groups">'+ordBy('plan:groups',order.filter(([g])=>groups[g]),o=>o[0]).map(([g,ic],i)=>{const a=ordBy('plan:'+g,groups[g],x=>x.it.id),dn=a.filter(x=>x.done).length,c=PCOL[i%4];
-    if(a.length===1){const x=a[0],it=x.it;return `<div class="blk ${c} single ${x.done?'done':''} ${x.late?'late':''}" data-k="${esc(g)}"><div class="lab">${g}${x.late?' · 놓쳤어요':''}</div><div class="ttl">${esc(it.name)}</div>
+    if(false&&a.length===1){const x=a[0],it=x.it;return `<div class="blk ${c} single ${x.done?'done':''} ${x.late?'late':''}" data-k="${esc(g)}"><div class="lab">${g}${x.late?' · 놓쳤어요':''}</div><div class="ttl">${esc(it.name)}</div>
       <div class="meta">${it.meal?`<span class="tag">${esc(it.meal)}</span>`:''}${x.snz?`<span class="tag">${esc(x.snz)} 재알림</span>`:''}${it.note?`<span>${esc(it.note)}</span>`:''}${remain(it)!==null?`<span class="tag ${remain(it)<=lowAt(it)?'warn':''}">${esc(stockTxt(it))}</span>`:''}</div>${thumbs(it.photos,'sm')}
       <div class="tm num">${it.time?esc(it.time):'오늘 중'}</div>
       <div class="srow"><button class="pillb solid" data-t="${esc(it.id)}">${x.done?'완료 ✓':it.kind==='med'?'먹었어요':'했어요'}</button><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div></div>`}
