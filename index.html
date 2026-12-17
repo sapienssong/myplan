@@ -1075,13 +1075,22 @@ const calRefresh=()=>{if(tab==='cal')renderCal();else render()};
 
 let dragSt=null,lpT=null,lpStart=null;
 function dragBegin(el,x,y,inner){
-  const r=el.getBoundingClientRect();
-  dragSt={el,inner,cont:inner?el.parentElement:null,key:inner?el.dataset.k:el.dataset.sec,grab:y-r.top,gx:x-r.left,x,y,twoD:inner&&el.parentElement.classList.contains('plan')};
-  el.classList.add('drag');document.body.classList.add('dragging');
+  const r=el.getBoundingClientRect(),twoD=!!(inner&&el.parentElement.classList.contains('plan'));
+  dragSt={el,inner,cont:inner?el.parentElement:null,key:inner?el.dataset.k:el.dataset.sec,grab:y-r.top,gx:x-r.left,x,y,twoD};
+  if(!twoD){
+    const sy=window.scrollY;
+    const els=inner?[...el.parentElement.children].filter(c=>c.dataset.k!==undefined):[...document.querySelectorAll('.sw')].filter(e=>!e.hidden&&e.getClientRects().length>0);
+    const arr=els.map(e=>{const b=e.getBoundingClientRect();return {e,k:inner?e.dataset.k:e.dataset.sec,top:b.top+sy,h:b.height}}).sort((a,b)=>a.top-b.top);
+    const gap=arr.length>1?Math.max(0,arr[1].top-(arr[0].top+arr[0].h)):0;
+    const me=arr.find(a=>a.k===dragSt.key);
+    dragSt.v={arr,gap,base:arr[0].top,me,idx:arr.indexOf(me)};
+  }
+  el.classList.add('drag');el.style.willChange='transform';document.body.classList.add('dragging');
   if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
   dragLoop();
 }
-function dragMove(y,x){
+function dragMove(y,x){if(!dragSt)return;dragSt.y=y;if(x!=null)dragSt.x=x}
+function dragMoveOld(y,x){
   if(!dragSt)return;dragSt.y=y;if(x!=null)dragSt.x=x;
   const st=dragSt,el=st.el;let full;
   if(st.inner){
@@ -1109,15 +1118,32 @@ function dragMove(y,x){
   el.style.transform='';const nat=el.getBoundingClientRect();
   el.style.transform=`translate(${st.twoD?st.x-st.gx-nat.left:0}px,${y-st.grab-nat.top}px) scale(1.02)`;
 }
-function dragLoop(){
-  if(!dragSt)return;
-  const y=dragSt.y,h=window.innerHeight;
-  if(y<90)window.scrollBy(0,-14);else if(y>h-110)window.scrollBy(0,14);
-  dragMove(y);requestAnimationFrame(dragLoop);
+
+function flipEl(e,d){e.style.transition='none';e.style.transform=`translate3d(0,${d}px,0)`;requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition='transform .2s cubic-bezier(.2,.7,.3,1)';e.style.transform=''}))}
+function dragFrame(){
+  const st=dragSt;if(!st)return;
+  const H=window.innerHeight,y=st.y;
+  if(y<110)window.scrollBy(0,-Math.ceil((110-y)/110*18));else if(y>H-130)window.scrollBy(0,Math.ceil((y-(H-130))/130*18));
+  if(st.twoD){dragMoveOld(st.y,st.x);return}
+  const v=st.v,sy=window.scrollY,desired=y+sy-st.grab,me=v.me,others=v.arr.filter(a=>a!==me),mid=desired+me.h/2;
+  let idx=0,t=v.base;others.forEach(o=>{if(t+o.h/2<mid)idx++;t+=o.h+v.gap});
+  if(idx!==v.idx){
+    const oldTop=new Map(),newTop=new Map(),newArr=[...others];newArr.splice(idx,0,me);
+    let tt=v.base;v.arr.forEach(a=>{oldTop.set(a,tt);tt+=a.h+v.gap});
+    tt=v.base;newArr.forEach(a=>{newTop.set(a,tt);tt+=a.h+v.gap});
+    newArr.forEach((a,i)=>{a.e.style.order=i+1});
+    others.forEach(o=>{const d=oldTop.get(o)-newTop.get(o);if(d)flipEl(o.e,d)});
+    v.arr=newArr;v.idx=idx;
+    const keys=newArr.map(a=>a.k);
+    st.full=st.inner?keys:[...keys,...secOrder().filter(k=>!keys.includes(k))];
+  }
+  let nat=v.base;for(const a of v.arr){if(a===me)break;nat+=a.h+v.gap}
+  me.e.style.transform=`translate3d(0,${desired-nat}px,0) scale(1.02)`;
 }
+function dragLoop(){if(!dragSt)return;dragFrame();requestAnimationFrame(dragLoop)}
 function dragEnd(){
   if(!dragSt)return;const st=dragSt;dragSt=null;
-  st.el.classList.remove('drag');st.el.style.transform='';document.body.classList.remove('dragging');
+  st.el.classList.remove('drag');st.el.style.transform='';st.el.style.willChange='';document.body.classList.remove('dragging');
   if(st.full){
     if(st.inner){const k=st.cont.dataset.sort;S.settings={...(S.settings||{}),orders:{...(S.settings?.orders||{}),[k]:st.full}}}
     else S.settings={...(S.settings||{}),order:st.full,orderV:4};
