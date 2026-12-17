@@ -452,6 +452,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .mrow3{display:flex;gap:6px;align-items:center;margin-top:6px}.mrow3 .mlb{font-size:12px;font-weight:800}.mrow3 .pillb{padding:6px 10px;font-size:12px}.mrow3 #mood-n{flex:1;min-width:0;margin:0;padding:7px 12px;width:auto;font-size:13px}
 .mx{color:#d93a2e;font-weight:800;font-size:12px;margin-right:6px}
 .wc svg{display:block}.wc.n svg{width:14px;height:14px}.mrow3 .mlb{white-space:nowrap}.mn .mx{font-style:normal;margin:0 0 0 6px}
+.trow{display:flex;gap:6px;align-items:center;margin-top:6px}.trow:first-child{margin-top:0}.trow .mlb{font-size:12px;font-weight:800;width:44px;flex:none}.trow .pillb{padding:6px 0;font-size:12px;flex:1;min-width:0}.mrow3 .mlb{width:44px;flex:none}
 </style>
 </head>
 <body>
@@ -860,8 +861,8 @@ function moodBlk(){
   let tip='';const ds=Object.keys(S.days).filter(d=>S.days[d]?.mood?.c);
   if(ds.length>=4){const A=[],B=[];ds.forEach(d=>{const dt=pk(d),ck=S.days[d].checks||{},rs=S.items.filter(it=>it.kind==='med'&&appliesOn(it,dt)&&(!it.created||it.created<=d));if(!rs.length)return;(rs.every(it=>ck[it.id])?A:B).push(S.days[d].mood.c)});
     const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);if(A.length>=2&&B.length>=2)tip=`<p class="sdesc" style="margin:10px 0 0">약을 다 챙긴 날 컨디션 평균 <b>${av(A)}</b> · 놓친 날 <b>${av(B)}</b> (5점 만점)</p>`}
-  return `<div class="blk lime moodb"><div class="mrw2">${[5,4,3,2,1].map(c=>`<button class="mj mt${c}" aria-pressed="${m.c===c}" data-mc="${c}" aria-label="컨디션 ${MLAB[c]}">${moodSvg(c,54)}<span>${MLAB[c]}</span></button>`).join('')}</div>
-    <div class="wrw">${[1,2,3,4,5].map(w=>`<button class="wj" aria-pressed="${m.w===w}" data-mw="${w}" aria-label="날씨 ${WLAB[w]}"><i>${weatherSvg(w,46)}</i><span>${WLAB[w]}</span></button>`).join('')}</div>
+  return `<div class="blk lime moodb"><div class="trow"><span class="mlb">컨디션</span>${[5,4,3,2,1].map(c=>`<button class="pillb sm ${m.c===c?'solid':''}" data-mc="${c}">${MLAB[c]}</button>`).join('')}</div>
+    <div class="trow"><span class="mlb">날씨</span>${[1,2,3,4,5].map(w=>`<button class="pillb sm ${m.w===w?'solid':''}" data-mw="${w}">${WLAB[w]}</button>`).join('')}</div>
     <div class="mrow3"><span class="mlb">수면</span>${['부족','보통','푹'].map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}" aria-label="수면 ${SLEEPS[i]}">${t}</button>`).join('')}<input id="mood-n" maxlength="40" placeholder="한 줄 메모" value="${esc(m.n||'')}" aria-label="컨디션 메모"><button class="pillb solid sm" data-msv>저장</button></div>${tip}</div>`;
 }
 async function goalBlk(){
