@@ -760,8 +760,8 @@ function itemRow(x){
 
 
 const ordBy=(key,arr,id)=>{const o=S.settings?.orders?.[key];if(!o||!o.length)return arr;const ix=x=>{const i=o.indexOf(id(x));return i<0?1e6:i};return arr.map((x,i)=>[x,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(a=>a[0])};
-const SEC_DEF=['hero','late','week','cal','banner','rec','order','plan','upcoming','wgrid','month'];
-const secOrder=()=>{if((S.settings?.orderV||0)<2)return SEC_DEF;const o=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));return [...o,...SEC_DEF.filter(k=>!o.includes(k))]};
+const SEC_DEF=['hero','late','week','cal','banner','rec','order','plan','task','upcoming','wgrid','month'];
+const secOrder=()=>{if((S.settings?.orderV||0)<2)return SEC_DEF;const o=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));const r=[...o,...SEC_DEF.filter(k=>!o.includes(k)&&k!=='task')];if(!r.includes('task')){const i=r.indexOf('plan');r.splice(i<0?r.length:i+1,0,'task')}return r};
 function applyOrder(){const o=secOrder().filter(k=>k!=='rec');document.querySelectorAll('.sw').forEach(el=>{const k=el.dataset.sec;el.style.order=k==='rec'?(o.indexOf('week')+1)*2+1:(o.indexOf(k)+1)*2})}
 const vkOn=()=>null;
 function recBlk(k){
@@ -813,14 +813,16 @@ function renderToday(list){
   {const P=calParts('pd');secs.cal=P.grid+P.dayB}
   if(vk){secs.week=weekStrip();secs.rec=recBlk(vk)}
   else{secs.late=nowBlk(list);secs.week=weekStrip();secs.order=orderBlk()}
+  let tkL=[];
   const wg=weekGrid();
   if(vk){}
   else if(!S.items.length){secs.plan='<h2 class="sec">MYPLAN 시작하기</h2><div class="blk mint onb"><ol><li>아래 <b>+</b> 버튼으로 약이나 루틴을 넣어요. 시간과 반복 요일을 골라요.</li><li>시간이 되면 맨 위 <b>지금 챙길 시간이에요</b>에 떠요. 챙기면 <b>먹었어요</b>를 눌러요.</li><li>목록 탭에서 알림을 켜고, 홈 화면에 추가해 두면 편해요.</li></ol><div class="btns" style="justify-content:flex-start"><button class="pillb solid" id="ob-add">첫 약·루틴 추가</button></div></div>'}
   else if(!list.length){secs.plan='<h2 class="sec">오늘의 플랜</h2><p class="legend">오늘은 챙길 게 없어요. 아래 추가 버튼으로 넣을 수 있어요.</p>'}
   else{
   const groups={};
-  for(const x of list){const g={med:'약',routine:'루틴',task:'오늘 할 일',event:'오늘 일정'}[x.it.kind]||'루틴';(groups[g]=groups[g]||[]).push(x)}
-  const order=[['약','med'],['루틴','sun'],['오늘 할 일','task'],['오늘 일정','cal']];
+  tkL=ordBy('plan:task',list.filter(x=>x.it.kind==='task'),x=>x.it.id);
+  for(const x of list.filter(x=>x.it.kind!=='task')){const g={med:'약',routine:'루틴',task:'오늘 할 일',event:'오늘 일정'}[x.it.kind]||'루틴';(groups[g]=groups[g]||[]).push(x)}
+  const order=[['약','med'],['루틴','sun'],['오늘 일정','cal']];
   secs.plan='<h2 class="sec">오늘의 플랜</h2><div class="plan" data-sort="plan:groups">'+ordBy('plan:groups',order.filter(([g])=>groups[g]),o=>o[0]).map(([g,ic],i)=>{const a=ordBy('plan:'+g,groups[g],x=>x.it.id),dn=a.filter(x=>x.done).length,c=PCOL[i%4];
     if(false&&a.length===1){const x=a[0],it=x.it;return `<div class="blk ${c} single ${x.done?'done':''} ${x.late?'late':''}" data-k="${esc(g)}"><div class="lab">${g}${x.late?' · 놓쳤어요':''}</div><div class="ttl">${esc(it.name)}</div>
       <div class="meta">${it.meal?`<span class="tag">${esc(it.meal)}</span>`:''}${x.snz?`<span class="tag">${esc(x.snz)} 재알림</span>`:''}${it.note?`<span>${esc(it.note)}</span>`:''}${remain(it)!==null?`<span class="tag ${remain(it)<=lowAt(it)?'warn':''}">${esc(stockTxt(it))}</span>`:''}</div>${thumbs(it.photos,'sm')}
@@ -828,6 +830,8 @@ function renderToday(list){
       <div class="srow"><button class="pillb solid" data-t="${esc(it.id)}">${x.done?'완료 ✓':it.kind==='med'?'먹었어요':'했어요'}</button><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div></div>`}
     return `<div class="blk ${c} wide" data-k="${esc(g)}"><div class="gh"><h3>${g}</h3><span class="num">${dn}/${a.length}</span></div><div class="ilist" data-sort="plan:${esc(g)}">${a.map(itemRow).join('')}</div></div>`}).join('')+'</div>';
   }
+  if(!vk&&list.length&&!list.some(x=>x.it.kind!=='task'))secs.plan='';
+  if(!vk&&S.items.length){const tn=tkL.filter(x=>x.done).length;secs.task='<h2 class="sec">오늘 할 일</h2><div class="blk pink wide" data-k="task"><div class="gh"><h3>할 일</h3><span class="num">'+tn+'/'+tkL.length+'</span></div>'+(tkL.length?'<div class="ilist" data-sort="plan:task">'+tkL.map(itemRow).join('')+'</div>':'<p style="margin:6px 0">오늘 할 일이 없어요. 아래 + 추가에서 "할 일"로 넣을 수 있어요.</p>')+'</div>'}
   if(!vk)secs.upcoming=upcomingBlk();
   v.innerHTML=SEC_DEF.filter(k=>secs[k]).map(k=>wrapSec(k,secs[k])).join('');
   applyOrder();
