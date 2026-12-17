@@ -863,7 +863,8 @@ function moodBlk(){
     const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);if(A.length>=2&&B.length>=2)tip=`<p class="sdesc" style="margin:10px 0 0">약을 다 챙긴 날 컨디션 평균 <b>${av(A)}</b> · 놓친 날 <b>${av(B)}</b> (5점 만점)</p>`}
   return `<div class="blk lime moodb"><div class="trow"><span class="mlb">컨디션</span>${[5,4,3,2,1].map(c=>`<button class="pillb sm ${m.c===c?'solid':''}" data-mc="${c}">${MLAB[c]}</button>`).join('')}</div>
     <div class="trow"><span class="mlb">날씨</span>${[1,2,3,4,5].map(w=>`<button class="pillb sm ${m.w===w?'solid':''}" data-mw="${w}">${WLAB[w]}</button>`).join('')}</div>
-    <div class="mrow3"><span class="mlb">수면</span>${['부족','보통','푹'].map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}" aria-label="수면 ${SLEEPS[i]}">${t}</button>`).join('')}<input id="mood-n" maxlength="40" placeholder="한 줄 메모" value="${esc(m.n||'')}" aria-label="컨디션 메모"><button class="pillb solid sm" data-msv>저장</button></div>${tip}</div>`;
+    <div class="trow"><span class="mlb">수면</span>${['부족','보통','푹'].map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}" aria-label="수면 ${SLEEPS[i]}">${t}</button>`).join('')}</div>
+    <div class="mrow3"><input id="mood-n" maxlength="60" placeholder="한 줄 하루 코멘트" value="${esc(m.n||'')}" aria-label="한 줄 하루 코멘트"><button class="pillb solid sm" data-msv>저장</button></div>${tip}</div>`;
 }
 async function goalBlk(){
   const its=S.items.filter(it=>it.kind==='routine'&&it.goal&&it.goal.n>0);if(!its.length)return '';
