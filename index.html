@@ -1293,7 +1293,7 @@ function paintMt(){$('#mt-list').innerHTML=fTimes.map(t=>`<button type="button" 
 function paintForm(){
   document.querySelectorAll('#kind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===fKind));
   $('#days').innerHTML=`<button type="button" data-w="all" aria-pressed="${fDays.length===0}">매일</button>`+WD.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="${fDays.includes(i)}">${w}</button>`).join('');
-  paintDdp();$('#l-photo').hidden=fKind!=='dday';$('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=!['med','routine'].includes(fKind);
+  paintDdp();$('#l-photo').hidden=fKind!=='dday';$('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=fKind!=='med';
 }
 function openForm(id,pre){
   editId=id||null;const it=S.items.find(x=>x.id===id);
@@ -1330,7 +1330,7 @@ $('#frm').addEventListener('submit',e=>{e.preventDefault();
   const name=$('#f-name').value.trim();if(!name)return;
   const data={photos:fPh,photoPos:fKind==='dday'?{...fPos}:null,name,kind:fKind,time:fKind==='dday'?'':($('#f-time').value||''),note:$('#f-note').value.trim(),
     days:!['med','routine'].includes(fKind)?[]:fDays.length===7?[]:fDays,date:['task','event','dday'].includes(fKind)?$('#f-date').value:null,
-    cp:['med','routine'].includes(fKind)?$('#f-cp').value.trim():'',goal:(fKind==='routine'&&+$('#f-gn').value>0)?{n:+$('#f-gn').value,u:$('#f-gu').value.trim()}:null};
+    cp:fKind==='med'?$('#f-cp').value.trim():'',goal:(fKind==='routine'&&+$('#f-gn').value>0)?{n:+$('#f-gn').value,u:$('#f-gu').value.trim()}:null};
   if(['med','routine'].includes(fKind)){const ev=Math.max(1,Math.min(60,Math.floor(+$('#f-every').value||1)));const old=editId&&S.items.find(x=>x.id===editId);
     data.every=ev;data.until=$('#f-until').value||null;data.meal=$('#f-meal').value||'';
     if(ev>1&&(!old||old.every!==ev))data.start=dkey(new Date())}
