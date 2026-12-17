@@ -1130,7 +1130,7 @@ function calParts(att){
   const E=dayEntries(calSel);
   const evRow=it=>{const dn=!!it.doneAt;return `<div class="item ${dn?'done':''}"><button class="chk" data-t="${esc(it.id)}" aria-label="${esc(it.name)} ${dn?'체크 해제':'완료'}">${dn?CK:''}</button>
     <div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">일정</span>${it.note?`<span>${esc(it.note)}</span>`:''}</div>${thumbs(it.photos,'sm')}</div>
-    <div style="display:grid;justify-items:end;gap:4px"><span class="time num">${it.time?esc(it.time):'종일'}</span><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div></div>`};
+    <div class="tcol"><span class="time num">${it.time?esc(it.time):'종일'}</span><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div></div>`};
   const rcRow=it=>{const ok=!!E.ck[it.id];const st=ok?`${esc(E.ck[it.id])} 완료`:E.past?'놓침':E.isToday?'아직':'예정';
     return `<div class="item ${ok?'done':''}"><span class="chk" aria-hidden="true">${ok?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag ${!ok&&E.past?'warn':''}">${st}</span>${it.kind==='med'?'<span>약</span>':''}</div></div><div class="tcol"><span class="time num">${esc(it.time||'')}</span><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div></div>`};
   const up=S.items.filter(it=>it.kind==='event'&&it.date&&it.date>=today&&!it.doneAt).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99'))).slice(0,5);
