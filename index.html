@@ -474,6 +474,13 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .item{grid-template-columns:30px minmax(0,1fr) auto;gap:14px}
 .chk,.item .chk{width:30px;height:30px;border-width:2px}
 .chk svg{width:16px;height:16px}
+
+/* 항목 줄: 시간 + ··· 한 줄, 세로 가운데 */
+.item .tcol{display:flex;align-items:center;justify-content:flex-end;gap:0;grid-column:3}
+.item .tcol .time{font-size:24px;line-height:1}
+.item .tcol .dots3{width:30px;height:30px;place-items:center;margin-right:-6px}
+.dots3{display:flex!important;align-items:center;justify-content:flex-end}
+.item .tcol .dots3{justify-content:center;margin-top:2px}
 </style>
 </head>
 <body>
