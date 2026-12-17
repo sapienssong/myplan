@@ -1336,7 +1336,11 @@ document.addEventListener('click',e=>{
   if(b.id==='mt-add'){const t=$('#f-time').value;if(!t){toast('시간을 먼저 골라 주세요');return}if(!fTimes.includes(t))fTimes.push(t);fTimes.sort();paintMt();toast(`${t} 추가됨. 다른 시간을 골라 또 추가하거나 저장해요`);return}
   if(b.dataset.rt){fTimes=fTimes.filter(x=>x!==b.dataset.rt);paintMt();return}
   if(b.id==='ob-add'){openForm(null);return}
-  if(b.dataset.pd){calSel=b.dataset.pd;const d=pk(calSel);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(calSel).then(()=>render());render();return}
+  if(b.dataset.pd){calSel=b.dataset.pd;const d=pk(calSel);calM=new Date(d.getFullYear(),d.getMonth(),1);
+    const ay=()=>{const e=document.querySelector('[data-sec=cal]');return e?e.getBoundingClientRect().top:null};
+    const y0=ay(),fix=()=>{if(y0==null)return;const y1=ay();if(y1!=null&&Math.abs(y1-y0)>1)window.scrollBy(0,y1-y0)};
+    document.documentElement.style.scrollBehavior='auto';
+    loadDay(calSel).then(()=>{render();fix()});render();fix();return}
   if(b.id==='rec-more'){recMore=!recMore;render();return}
   if(b.id==='lmore'){listMore=!listMore;renderList();return}
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(k).then(()=>render());render();return}
