@@ -832,7 +832,7 @@ function renderToday(list){
     return `<div class="blk ${c} wide" data-k="${esc(g)}"><div class="gh"><h3>${g}</h3><span class="num">${dn}/${a.length}</span></div><div class="ilist" data-sort="plan:${esc(g)}">${a.map(itemRow).join('')}</div></div>`}).join('')+'</div>';
   }
   if(!vk&&list.length&&!list.some(x=>x.it.kind!=='task'))secs.plan='';
-  if(!vk&&S.items.length){const tn=tkL.filter(x=>x.done).length;secs.task='<h2 class="sec">오늘 할 일</h2><div class="blk pink wide" data-k="task"><div class="gh"><h3>할 일</h3><span class="num">'+tn+'/'+tkL.length+'</span></div>'+(tkL.length?'<div class="ilist" data-sort="plan:task">'+tkL.map(itemRow).join('')+'</div>':'<p style="margin:6px 0">오늘 할 일이 없어요. 아래 + 추가에서 "할 일"로 넣을 수 있어요.</p>')+'</div>'}
+  if(!vk&&S.items.length){const _tk=dkey(new Date()),_oth=calSel&&calSel!==_tk;if(_oth)tkL=ordBy('plan:task',S.items.filter(it=>it.kind==='task'&&it.date===calSel).map(it=>({it,done:!!it.doneAt,late:false,carried:false})),x=>x.it.id);const tn=tkL.filter(x=>x.done).length;secs.task='<h2 class="sec">'+(_oth?fmtD(calSel)+' 할 일':'오늘 할 일')+'</h2><div class="blk pink wide" data-k="task"><div class="gh"><h3>할 일</h3><span class="num">'+tn+'/'+tkL.length+'</span></div>'+(tkL.length?'<div class="ilist" data-sort="plan:task">'+tkL.map(itemRow).join('')+'</div>':'<p style="margin:6px 0">'+(_oth?'이 날 할 일이 없어요.':'오늘 할 일이 없어요.')+' 아래 + 추가에서 "할 일"로 넣을 수 있어요.</p>')+'</div>'}
   if(!vk)secs.upcoming=upcomingBlk();
   v.innerHTML=SEC_DEF.filter(k=>secs[k]).map(k=>wrapSec(k,secs[k])).join('');
   applyOrder();
