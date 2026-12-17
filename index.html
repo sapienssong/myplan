@@ -531,7 +531,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
       <button type="button" data-k="event">일정</button>
       <button type="button" data-k="dday">D-DAY</button>
     </div>
-    <label>이름<input id="f-name" required maxlength="40" placeholder="예: 혈압약, 물 2L 마시기"></label>
+    <label>이름<input id="f-name" required maxlength="40" placeholder="담백하게 입력하세요."></label>
     <div id="l-time"><div style="font-size:14px;font-weight:700;margin-bottom:6px">시간</div>
       <input id="f-time" type="hidden" value="09:00">
       <div class="tp"><div class="wheels" id="wheels"><div class="wband"></div></div>
@@ -540,7 +540,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
     <div id="l-days"><div style="font-size:14px;font-weight:700;margin-bottom:6px">반복 요일</div><div class="days" id="days"></div></div>
     <div id="l-sch" class="schw"><label>며칠마다 (1=매일, 2=격일)<input id="f-every" type="number" min="1" max="60" inputmode="numeric" value="1"></label>
       <label>종료일 (선택, 이 날까지만)<input id="f-until" type="date"></label>
-      <label>복용 시점<select id="f-meal"><option value="">선택 안 함</option><option>식전</option><option>식후</option><option>식간</option><option>취침 전</option></select></label></div>
+      <label id="l-meal">복용 시점<select id="f-meal"><option value="">선택 안 함</option><option>식전</option><option>식후</option><option>식간</option><option>취침 전</option></select></label></div>
     <label id="l-date" hidden>날짜<input id="f-date" type="date"></label>
     <div id="l-goal" hidden><label>목표량 (선택, 루틴만)</label><div class="qh"><input id="f-gn" type="number" min="0" inputmode="decimal" placeholder="예: 20" aria-label="목표 숫자"><input id="f-gu" maxlength="6" placeholder="쪽, 분, 개" aria-label="단위"></div></div>
     <label>메모 (용량, 방법 등)<input id="f-note" maxlength="60" placeholder="예: 1알, 식후 30분"></label>
@@ -1303,7 +1303,7 @@ function paintMt(){$('#mt-list').innerHTML=fTimes.map(t=>`<button type="button" 
 function paintForm(){
   document.querySelectorAll('#kind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===fKind));
   $('#days').innerHTML=`<button type="button" data-w="all" aria-pressed="${fDays.length===0}">매일</button>`+WD.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="${fDays.includes(i)}">${w}</button>`).join('');
-  paintDdp();$('#l-photo').hidden=fKind!=='dday';$('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=fKind!=='med';
+  paintDdp();$('#l-meal').hidden=fKind!=='med';$('#l-photo').hidden=fKind!=='dday';$('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=fKind!=='med';
 }
 function openForm(id,pre){
   editId=id||null;const it=S.items.find(x=>x.id===id);
@@ -1342,7 +1342,7 @@ $('#frm').addEventListener('submit',e=>{e.preventDefault();
     days:!['med','routine'].includes(fKind)?[]:fDays.length===7?[]:fDays,date:['task','event','dday'].includes(fKind)?$('#f-date').value:null,
     cp:fKind==='med'?$('#f-cp').value.trim():'',goal:(fKind==='routine'&&+$('#f-gn').value>0)?{n:+$('#f-gn').value,u:$('#f-gu').value.trim()}:null};
   if(['med','routine'].includes(fKind)){const ev=Math.max(1,Math.min(60,Math.floor(+$('#f-every').value||1)));const old=editId&&S.items.find(x=>x.id===editId);
-    data.every=ev;data.until=$('#f-until').value||null;data.meal=$('#f-meal').value||'';
+    data.every=ev;data.until=$('#f-until').value||null;data.meal=fKind==='med'?($('#f-meal').value||''):'';
     if(ev>1&&(!old||old.every!==ev))data.start=dkey(new Date())}
   if(fKind==='med'&&$('#f-days').value!==''){const per=Math.max(1,+$('#f-per').value||1);
     data.stock=Math.max(0,Math.floor(+$('#f-days').value));data.stockMode='days';data.stockDate=dkey(new Date());data.perDay=per}
