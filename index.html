@@ -763,7 +763,7 @@ function renderHero(list){
     <div class="hsum"><b>요약</b><span>${esc(sumTxt)}</span>${nextMed?`<span>다음 ${esc(nextMed.it.time)} ${esc(nextMed.it.name)}</span>`:''}</div>
     ${needOrder().length?`<div class="hsum"><b>주문 필요</b><span>${esc(needOrder().map(x=>x.name).join(', '))}</span></div>`:''}
     <div class="hev"><b>다가오는 일정</b>${evs.length?evs.map(it=>`<button data-cd="${esc(it.date)}"><span class="num"><b class="dd">${ddy(it.date)}</b> ${mdw(it.date)} ${esc(it.time||'종일')}</span><span>${esc(it.name)}</span></button>`).join(''):'<span>예정된 일정이 없어요</span>'}</div>
-    <div class="chips"><span class="chip num">${d}/${n}</span>${streakCalc()?`<span class="chip num">🔥${streakCalc()}일</span>`:''}<span class="chip num">${pct}%</span>${late?`<span class="chip warn num">!${late}</span>`:''}</div></div>`;
+    <div class="chips"><span class="chip num">${d}/${n}</span>${streakCalc()?`<span class="chip num">🔥${streakCalc()}일</span>`:''}<span class="chip num">${pct}%</span></div></div>`;
 }
 
 function itemRow(x){
