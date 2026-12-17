@@ -453,6 +453,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .mx{color:#d93a2e;font-weight:800;font-size:12px;margin-right:6px}
 .wc svg{display:block}.wc.n svg{width:14px;height:14px}.mrow3 .mlb{white-space:nowrap}.mn .mx{font-style:normal;margin:0 0 0 6px}
 .trow{display:flex;gap:6px;align-items:center;margin-top:6px}.trow:first-child{margin-top:0}.trow .mlb{font-size:12px;font-weight:800;width:44px;flex:none}.trow .pillb{padding:6px 0;font-size:12px;flex:1;min-width:0}.mrow3 .mlb{width:44px;flex:none}
+.mrow3 #mood-n{font-size:16px!important}
 </style>
 </head>
 <body>
@@ -864,7 +865,7 @@ function moodBlk(){
   return `<div class="blk lime moodb"><div class="trow"><span class="mlb">컨디션</span>${[5,4,3,2,1].map(c=>`<button class="pillb sm ${m.c===c?'solid':''}" data-mc="${c}">${MLAB[c]}</button>`).join('')}</div>
     <div class="trow"><span class="mlb">날씨</span>${[1,2,3,4,5].map(w=>`<button class="pillb sm ${m.w===w?'solid':''}" data-mw="${w}">${WLAB[w]}</button>`).join('')}</div>
     <div class="trow"><span class="mlb">수면</span>${['부족','보통','푹'].map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}" aria-label="수면 ${SLEEPS[i]}">${t}</button>`).join('')}</div>
-    <div class="mrow3"><input id="mood-n" maxlength="60" placeholder="한 줄 하루 코멘트" value="${esc(m.n||'')}" aria-label="한 줄 하루 코멘트"><button class="pillb solid sm" data-msv>저장</button></div>${tip}</div>`;
+    <div class="mrow3"><input id="mood-n" maxlength="60" placeholder="오늘의 기분을 기록해 보세요." value="${esc(m.n||'')}" aria-label="오늘의 기분 기록"><button class="pillb solid sm" data-msv>저장</button></div>${tip}</div>`;
 }
 async function goalBlk(){
   const its=S.items.filter(it=>it.kind==='routine'&&it.goal&&it.goal.n>0);if(!its.length)return '';
