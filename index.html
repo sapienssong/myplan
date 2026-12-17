@@ -449,6 +449,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .wth{line-height:0}.wj i{line-height:0;display:block}.wj{gap:4px}
 .moodb{padding:12px 14px!important}.moodb .mrw2{gap:4px}.moodb .mj{padding:4px 0;border-radius:14px;gap:0}.moodb .mj svg{max-width:40px}.moodb .mj span{display:none}
 .moodb .wrw{margin-top:4px;gap:4px}.moodb .wj{padding:3px 0;border-radius:12px}.moodb .wj span{display:none}.moodb .wj i svg{width:30px;height:30px}
+.ymrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.mlm{border-top:1.5px solid rgba(0,0,0,.18);margin-top:6px}.mhd{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;padding:10px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer}.mhd b{font-size:16px}.mhd span{flex:1;font-size:12px;opacity:.75}.mhd i{font-style:normal;font-weight:800}.mlsum{font-size:12px;opacity:.75;padding:0 2px 6px}.mlr{display:flex;gap:10px;padding:5px 2px;font-size:13px;border-top:1px dashed rgba(0,0,0,.15)}.mlr .num{min-width:64px;font-weight:700}
 .mrow3{display:flex;gap:6px;align-items:center;margin-top:6px}.mrow3 .mlb{font-size:12px;font-weight:800}.mrow3 .pillb{padding:6px 10px;font-size:12px}.mrow3 #mood-n{flex:1;min-width:0;margin:0;padding:7px 12px;width:auto;font-size:13px}
 .mx{color:#d93a2e;font-weight:800;font-size:12px;margin-right:6px}
 .wc svg{display:block}.wc.n svg{width:14px;height:14px}.mrow3 .mlb{white-space:nowrap}.mn .mx{font-style:normal;margin:0 0 0 6px}
@@ -1009,6 +1010,28 @@ async function renderHist(){
 }
 
 let listMore=false;
+let mlYear=null,mlOpen=null;
+function moodLogBlk(){
+  const ml=S.settings?.moodLog||{},ks=Object.keys(ml).filter(k=>ml[k]&&(ml[k].c||ml[k].w||ml[k].s||ml[k].n)).sort().reverse();
+  let h=`<div class="blk lime tab mlg"><div class="gh"><h3>컨디션·날씨·수면 기록</h3><span class="num">${ks.length}</span></div>`;
+  if(!ks.length)return h+'<p class="sdesc">오늘 화면 맨 위 박스에서 저장하면 여기에 년/월별로 쌓여요.</p></div>';
+  const years=[...new Set(ks.map(k=>k.slice(0,4)))];
+  if(!mlYear||!years.includes(mlYear))mlYear=years[0];
+  if(!mlOpen)mlOpen=new Set([ks[0].slice(0,7)]);
+  h+=`<div class="ymrow">${years.map(y=>`<button class="pillb sm ${y===mlYear?'solid':''}" data-my="${y}">${y}년</button>`).join('')}</div>`;
+  const months=[...new Set(ks.filter(k=>k.startsWith(mlYear)).map(k=>k.slice(0,7)))];
+  h+=months.map(m=>{
+    const mk=ks.filter(k=>k.startsWith(m)),cs=mk.map(k=>ml[k].c).filter(Boolean);
+    const avg=cs.length?(cs.reduce((a,b)=>a+b,0)/cs.length).toFixed(1):'';
+    const wc={};mk.forEach(k=>{if(ml[k].w)wc[ml[k].w]=(wc[ml[k].w]||0)+1});
+    const wt=Object.keys(wc).sort((a,b)=>wc[b]-wc[a]).map(w=>`${WLAB[w]} ${wc[w]}`).join(' · ');
+    const ss=mk.map(k=>ml[k].s).filter(Boolean),sav=ss.length?(ss.reduce((a,b)=>a+b,0)/ss.length):0;
+    const open=mlOpen.has(m);
+    return `<div class="mlm"><button class="mhd" data-mm="${m}" aria-expanded="${open}"><b>${+m.slice(5)}월</b><span>${mk.length}일 기록${avg?` · 컨디션 평균 ${avg}/5`:''}</span><i>${open?'−':'+'}</i></button>`
+      +(open?`<div class="mlsum">${wt?'날씨 '+wt:''}${wt&&ss.length?' · ':''}${ss.length?'수면 평균 '+SLEEPS[Math.round(sav)-1]:''}</div>`+mk.map(k=>`<div class="mlr"><span class="num">${mdw(k)}</span><span>${moodTxt(ml[k])}</span></div>`).join(''):'')+'</div>';
+  }).join('');
+  return h+'</div>';
+}
 function renderList(){
   const v=$('#v-list');
   if(!S.items.length){v.innerHTML='<div class="blk mint tab empty"><h2>아직 아무것도 없어요</h2><p style="margin:6px 0 0">아래 + 추가를 눌러 넣어 주세요.</p></div>';return}
@@ -1020,6 +1043,7 @@ function renderList(){
       <button class="pillb" data-d="${esc(it.id)}" aria-label="${esc(it.name)} 삭제">삭제</button></div>`}).join('')
     +(sorted.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="lmore">${listMore?'접기 −':`더보기 +${sorted.length-5}`}</button></div>`:'')
     +`<div class="btns" style="justify-content:flex-start;margin-top:14px"><button class="pillb solid" id="notif">휴대폰 알림 켜기 시도</button></div></div>
+    ${moodLogBlk()}
     <div class="blk pink tab"><div class="gh"><h3>알림 · 화면 설정</h3></div>
       <label class="ckl"><input type="checkbox" id="nt-sound" ${(S.settings?.nt?.sound!==false)?'checked':''}> 알림 소리</label>
       <label class="ckl"><input type="checkbox" id="nt-re" ${(S.settings?.nt?.re!==false)?'checked':''}> 안 챙기면 30분마다 다시 알림</label>
@@ -1316,6 +1340,8 @@ document.addEventListener('click',e=>{
   if(b.id==='rec-more'){recMore=!recMore;render();return}
   if(b.id==='lmore'){listMore=!listMore;renderList();return}
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(k).then(()=>render());render();return}
+  if(b.dataset.my){mlYear=b.dataset.my;const ml=S.settings?.moodLog||{},ks=Object.keys(ml).filter(k=>k.startsWith(mlYear)).sort();mlOpen=new Set(ks.length?[ks[ks.length-1].slice(0,7)]:[]);renderList();return}
+  if(b.dataset.mm){mlOpen=mlOpen||new Set();mlOpen.has(b.dataset.mm)?mlOpen.delete(b.dataset.mm):mlOpen.add(b.dataset.mm);renderList();return}
   if(b.dataset.sn){const [i,m]=b.dataset.sn.split('|');snooze(i,+m);return}
   if(b.dataset.sd){const g=b.dataset.sd;shownDone.has(g)?shownDone.delete(g):shownDone.add(g);render();return}
   if(b.dataset.usk){const k=dkey(new Date());if(day(k).skip)delete day(k).skip[b.dataset.usk];saveDay(k);render();return}
