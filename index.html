@@ -500,6 +500,11 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 
 /* 목록 탭: ··· 를 줄 오른쪽 끝으로 */
 #v-list .mrow .dots3{order:5;width:26px;margin:0 -4px 0 2px;justify-content:flex-end!important}
+
+/* 추가 창 위치: 노치/상태바 아래로, ✕ 안 잘리게 */
+#dlg{top:calc(env(safe-area-inset-top,0px) + 28px);max-height:calc(100vh - env(safe-area-inset-top,0px) - 130px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 130px)}
+.dlgh{padding:16px 2px 10px;margin:0 0 4px}
+.dlgx{margin-right:2px}
 </style>
 </head>
 <body>
