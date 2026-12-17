@@ -790,7 +790,7 @@ async function monthBlk(){
   let streak=0,best=0,run=0,stop=false;
   days.forEach((d,i)=>{const k=dkey(d),ck=S.days[k]?.checks||{};
     const rs=its.filter(it=>appliesOn(it,d)&&(!it.created||it.created<=k));
-    if(d.getMonth()===m)rs.forEach(it=>{if(i===0&&!ck[it.id])return;per[it.id][1]++;tot++;if(ck[it.id]){per[it.id][0]++;ok++}});
+    if(d.getMonth()===m)its.filter(it=>appliesOn(it,d)).forEach(it=>{per[it.id][1]++;tot++;if(ck[it.id]){per[it.id][0]++;ok++}});
     if(!rs.length)return;
     const full=rs.every(it=>ck[it.id]);
     if(!stop){if(full)streak++;else if(i>0)stop=true}
