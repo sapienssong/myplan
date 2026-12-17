@@ -481,6 +481,22 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .item .tcol .dots3{width:30px;height:30px;place-items:center;margin-right:-6px}
 .dots3{display:flex!important;align-items:center;justify-content:flex-end}
 .item .tcol .dots3{justify-content:center;margin-top:2px}
+
+/* 추가 창: 위 닫기 버튼·아래 저장줄 고정 */
+#dlg{max-height:92vh;max-height:92dvh;overflow-y:auto}
+.dlgh{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);padding:12px 0 8px;margin:-4px 0 4px}
+.dlgh h2{margin:0}
+.dlgx{width:38px;height:38px;border-radius:50%;border:0;background:#131313;color:#fff;font-size:16px;line-height:1;cursor:pointer;flex:none}
+#frm>.btns{position:sticky;bottom:0;z-index:6;background:var(--card);padding:10px 0 4px;margin-top:8px;box-shadow:0 -10px 12px -8px rgba(0,0,0,.12)}
+/* 목록 탭 ··· */
+#v-list .mrow .dots3{width:30px;height:30px;margin:0}
+#v-list .mrow .dots3::before{background:radial-gradient(circle,rgba(19,19,19,.5) 2.2px,transparent 2.7px) 0 50%/7px 6px repeat-x}
+
+/* 추가 창: 메뉴바가 보이도록 비모달 */
+#dbk{position:fixed;inset:0;z-index:30;background:rgba(8,14,20,.7)}
+#dlg{position:fixed;inset:auto;left:50%;top:12px;transform:translateX(-50%);margin:0;max-height:calc(100vh - 112px);max-height:calc(100dvh - 112px);z-index:40;overflow-y:auto}
+#dlg:not([open]){display:none}
+.dock{z-index:50}
 </style>
 </head>
 <body>
@@ -526,9 +542,10 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 <dialog id="xdlg"><div class="xbox"><h2 id="xt"></h2><p id="xd" class="sdesc"></p><textarea id="xta" rows="9" spellcheck="false"></textarea>
   <div class="btns" style="margin-top:12px"><button class="pillb solid" id="xsave">파일로 저장</button><button class="pillb solid" id="xdo" hidden>불러오기</button><button class="pillb" id="xcopy">복사</button><button class="pillb" id="xclose">닫기</button></div></div></dialog>
 
+<div id="dbk" hidden></div>
 <dialog id="dlg">
   <form id="frm">
-    <h2 id="dlgT">새로 추가</h2>
+    <div class="dlgh"><h2 id="dlgT">새로 추가</h2><button type="button" class="dlgx" id="dlgx" aria-label="닫기">✕</button></div>
     <div class="seg" id="kind">
       <button type="button" data-k="med">약</button>
       <button type="button" data-k="routine">루틴</button>
@@ -1294,7 +1311,7 @@ function openForm(id,pre){
   $('#f-qty0').value=r0!==null&&it.perDay?r0*it.perDay:'';
   paintStk();
   fPh=[...(it?.photos||[])];paintPh();paintTime();
-  paintForm();$('#dlg').showModal();paintTime();
+  paintForm();$('#dlg').show();$('#dbk').hidden=false;paintTime();
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function addItem(p){S.items.push({id:uid(),days:[],created:dkey(new Date()),...p});saveCfg();render();toast(`${p.name} 추가했어요`)}
@@ -1309,7 +1326,11 @@ document.addEventListener('change',e=>{if(e.target.id==='mood-n'){const k=dkey(n
   pv.addEventListener('pointermove',e=>{if(!st)return;const r=pv.getBoundingClientRect(),sens=1.3/Math.max(1,fPos.z);fPos.x=Math.max(0,Math.min(100,st.px-(e.clientX-st.x)/r.width*100*sens));fPos.y=Math.max(0,Math.min(100,st.py-(e.clientY-st.y)/r.height*100*sens));paintDdp()});
   const end=()=>{st=null};pv.addEventListener('pointerup',end);pv.addEventListener('pointercancel',end);
   $('#dd-zoom').addEventListener('input',e=>{fPos.z=+e.target.value;paintDdp()})})();
-$('#cancel').addEventListener('click',()=>$('#dlg').close());
+$('#cancel').addEventListener('click',()=>$('#dlg').close());$('#dlgx').addEventListener('click',()=>$('#dlg').close());
+$('#dlg').addEventListener('close',()=>{$('#dbk').hidden=true});
+$('#dbk').addEventListener('click',()=>$('#dlg').close());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dlg').open)$('#dlg').close()});
+window.addEventListener('click',e=>{const d=$('#dlg');if(!d.open)return;const t=e.target.closest&&e.target.closest('.dock button');if(!t)return;d.close();if(t.id==='fab'){e.stopPropagation();e.preventDefault()}},true);
 $('#f-qty0').addEventListener('input',stkFromQty);$('#f-per').addEventListener('input',()=>{if($('#f-qty0').value!=='')stkFromQty();else stkFromDays()});$('#f-days').addEventListener('input',stkFromDays);
 $('#del').addEventListener('click',()=>{$('#dlg').close();delItem(editId)});
 $('#frm').addEventListener('submit',e=>{e.preventDefault();
