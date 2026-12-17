@@ -451,6 +451,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .moodb .wrw{margin-top:4px;gap:4px}.moodb .wj{padding:3px 0;border-radius:12px}.moodb .wj span{display:none}.moodb .wj i svg{width:30px;height:30px}
 .mrow3{display:flex;gap:6px;align-items:center;margin-top:6px}.mrow3 .mlb{font-size:12px;font-weight:800}.mrow3 .pillb{padding:6px 10px;font-size:12px}.mrow3 #mood-n{flex:1;min-width:0;margin:0;padding:7px 12px;width:auto;font-size:13px}
 .mx{color:#d93a2e;font-weight:800;font-size:12px;margin-right:6px}
+.wc svg{display:block}.wc.n svg{width:14px;height:14px}.mrow3 .mlb{white-space:nowrap}.mn .mx{font-style:normal;margin:0 0 0 6px}
 </style>
 </head>
 <body>
@@ -686,9 +687,9 @@ async function weekGrid(){
       if(k>tk)return '<span class="wc f" title="예정"></span>';
       tot++;it2++;if(ok){okc++;iy++}
       const sk=!ok&&S.days[k]?.skip?.[it.id];
-      if(sk)return `<span class="wc n" title="${k} 건너뜀">×</span>`;
+      if(sk)return `<span class="wc n" title="${k} 건너뜀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></span>`;
       if(k===tk&&!ok)return '<span class="wc t" title="오늘 아직"></span>';
-      return ok?`<span class="wc y" title="${k} 완료">${CKB}</span>`:`<span class="wc n" title="${k} 놓침">×</span>`}).join('');
+      return ok?`<span class="wc y" title="${k} 완료">${CKB}</span>`:`<span class="wc n" title="${k} 놓침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></span>`}).join('');
     const ip=it2?Math.round(iy/it2*100):null;
     return `<div class="wr" data-k="${esc(it.id)}"><div class="wn"><b>${esc(it.name)}</b><small class="num">${esc(it.time||'')}</small><span class="ipc num ${ip!=null&&ip<70?'lo':''}">${ip==null?'–':ip+'%'}</span></div>${cells}</div>`}).join('');
   const head='<div class="wr hd"><div></div>'+days.map((d,i)=>`<span class="${dkey(d)===tk?'tdy':''}">${WD[i]}<b class="num">${d.getDate()}</b></span>`).join('')+'</div>';
@@ -767,7 +768,7 @@ function renderHero(list){
   const remain=list.filter(x=>!x.done);
   const nextMed=remain.find(x=>x.it.kind!=='event'&&x.it.time);
   const sumTxt=!n?'오늘은 챙길 게 없어요':d===n?`오늘 ${n}개 모두 완료`:`오늘 ${n}개 중 ${d}개 완료 · 남은 ${n-d}개${late?` · 놓친 ${late}개`:''}`;
-  $('#stat').innerHTML=`<div class="htx">${moodHero()}<h2>Daily<br>Check</h2>${n?`<div class="hleft"><b class="num">${n-d}</b><span>${n-d?'개 남았어요':'다 했어요 🎉'}</span></div>`:''}
+  $('#stat').innerHTML=`<div class="htx"><h2>Daily<br>Check</h2>${n?`<div class="hleft"><b class="num">${n-d}</b><span>${n-d?'개 남았어요':'다 했어요 🎉'}</span></div>`:''}
     <div class="hsum"><b>요약</b><span>${esc(sumTxt)}</span>${nextMed?`<span>다음 ${esc(nextMed.it.time)} ${esc(nextMed.it.name)}</span>`:''}</div>
     ${needOrder().length?`<div class="hsum"><b>주문 필요</b><span>${esc(needOrder().map(x=>x.name).join(', '))}</span></div>`:''}
     <div class="hev"><b>다가오는 일정</b>${evs.length?evs.map(it=>`<button data-cd="${esc(it.date)}"><span class="num"><b class="dd">${ddy(it.date)}</b> ${mdw(it.date)} ${esc(it.time||'종일')}</span><span>${esc(it.name)}</span></button>`).join(''):'<span>예정된 일정이 없어요</span>'}</div>
@@ -855,13 +856,13 @@ function moodHero(){
   return `<div class="mhero">${m.c?`<span class="mch mo${m.c}">${moodSvg(m.c,76)}</span>`:''}${m.w?`<span class="wth w${m.w}">${weatherSvg(m.w,44)}</span>`:''}</div>`;
 }
 function moodBlk(){
-  const k=dkey(new Date()),m=day(k).mood||{};
+  const k=dkey(new Date()),m=day(k).mood||{};if(m.ok)return '';
   let tip='';const ds=Object.keys(S.days).filter(d=>S.days[d]?.mood?.c);
   if(ds.length>=4){const A=[],B=[];ds.forEach(d=>{const dt=pk(d),ck=S.days[d].checks||{},rs=S.items.filter(it=>it.kind==='med'&&appliesOn(it,dt)&&(!it.created||it.created<=d));if(!rs.length)return;(rs.every(it=>ck[it.id])?A:B).push(S.days[d].mood.c)});
     const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);if(A.length>=2&&B.length>=2)tip=`<p class="sdesc" style="margin:10px 0 0">약을 다 챙긴 날 컨디션 평균 <b>${av(A)}</b> · 놓친 날 <b>${av(B)}</b> (5점 만점)</p>`}
   return `<div class="blk lime moodb"><div class="mrw2">${[5,4,3,2,1].map(c=>`<button class="mj mt${c}" aria-pressed="${m.c===c}" data-mc="${c}" aria-label="컨디션 ${MLAB[c]}">${moodSvg(c,54)}<span>${MLAB[c]}</span></button>`).join('')}</div>
     <div class="wrw">${[1,2,3,4,5].map(w=>`<button class="wj" aria-pressed="${m.w===w}" data-mw="${w}" aria-label="날씨 ${WLAB[w]}"><i>${weatherSvg(w,46)}</i><span>${WLAB[w]}</span></button>`).join('')}</div>
-    <div class="mrow3"><span class="mlb">수면</span>${['부족','보통','푹'].map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}" aria-label="수면 ${SLEEPS[i]}">${t}</button>`).join('')}<input id="mood-n" maxlength="40" placeholder="한 줄 메모" value="${esc(m.n||'')}" aria-label="컨디션 메모"></div>${tip}</div>`;
+    <div class="mrow3"><span class="mlb">수면</span>${['부족','보통','푹'].map((t,i)=>`<button class="pillb sm ${m.s===i+1?'solid':''}" data-ms="${i+1}" aria-label="수면 ${SLEEPS[i]}">${t}</button>`).join('')}<input id="mood-n" maxlength="40" placeholder="한 줄 메모" value="${esc(m.n||'')}" aria-label="컨디션 메모"><button class="pillb solid sm" data-msv>저장</button></div>${tip}</div>`;
 }
 async function goalBlk(){
   const its=S.items.filter(it=>it.kind==='routine'&&it.goal&&it.goal.n>0);if(!its.length)return '';
@@ -913,7 +914,7 @@ async function monthBlk(){
   [...days].reverse().forEach(d=>{const k=dkey(d),ck=S.days[k]?.checks||{};const rs=its.filter(it=>appliesOn(it,d)&&(!it.created||it.created<=k));if(!rs.length)return;if(rs.every(it=>ck[it.id])){run++;best=Math.max(best,run)}else if(k!==dkey(now))run=0});
   const lg=S.settings?.snzLog||{};let sz=0;Object.keys(lg).forEach(k=>{if(k.startsWith(`${y}-${pad(m+1)}`))sz+=Object.values(lg[k]).reduce((a,b)=>a+b,0)});
   const rows=ordBy('mk',its,x=>x.id).map(it=>{const [a,b]=per[it.id],pc=b?Math.round(a/b*100):null;
-    return `<div class="mrw" data-k="${esc(it.id)}"><span class="mn">${esc(it.name)}</span><i class="bar"><b style="width:${pc||0}%"></b></i>${skc[it.id]?`<span class="mx" title="건너뜀">×${skc[it.id]}</span>`:''}<span class="num ${pc!=null&&pc<70?'lo':''}">${pc==null?'–':pc+'%'}</span></div>`}).join('');
+    return `<div class="mrw" data-k="${esc(it.id)}"><span class="mn">${esc(it.name)}${skc[it.id]?`<em class="mx" title="건너뜀">×${skc[it.id]}</em>`:''}</span><i class="bar"><b style="width:${pc||0}%"></b></i><span class="num ${pc!=null&&pc<70?'lo':''}">${pc==null?'–':pc+'%'}</span></div>`}).join('');
   return `<h2 class="sec">이번 달 이행률</h2><div class="blk lime mkb"><div class="wsum"><div><small>${m+1}월 총 이행률</small><span class="num">${tot?Math.round(ok/tot*100):0}<sup>%</sup></span></div><span class="wcnt">🔥 연속 ${streak}일<br>최고 ${best}일${skT?`<br>건너뜀 ×${skT}`:''}${sz?`<br>미룬 횟수 ${sz}번`:''}</span></div><div class="mrs" data-sort="mk">${rows}</div></div>`;
 }
 const wrapSec=(k,h)=>h?`<div class="sw" data-sec="${k}">${h}</div>`:'';
@@ -1256,6 +1257,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.sd){const g=b.dataset.sd;shownDone.has(g)?shownDone.delete(g):shownDone.add(g);render();return}
   if(b.dataset.usk){const k=dkey(new Date());if(day(k).skip)delete day(k).skip[b.dataset.usk];saveDay(k);render();return}
   if(b.dataset.wsk){const it=S.items.find(x=>x.id===b.dataset.wsk);if(it){if(it.kind==='task'){const t=new Date();t.setDate(t.getDate()+1);it.date=dkey(t);saveCfg();toast(`${it.name} 내일로 넘겼어요`)}else{const k=dkey(new Date());(day(k).skip=day(k).skip||{})[it.id]=1;saveDay(k);toastU(`${it.name} 오늘은 건너뛰었어요`,()=>{delete day(k).skip[it.id];saveDay(k);render()})}render()}return}
+  if(b.hasAttribute('data-msv')){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{},n=$('#mood-n');if(n)m.n=n.value.trim();if(!(m.c||m.w||m.s||m.n)){toast('컨디션·날씨·수면·메모 중 하나는 입력해 주세요');return}m.ok=1;saveDay(k);render();toast('저장했어요. 내일 다시 물어볼게요');return}
   if(b.dataset.mc||b.dataset.ms||b.dataset.mw){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{};if(b.dataset.mc)m.c=m.c===+b.dataset.mc?0:+b.dataset.mc;if(b.dataset.ms)m.s=m.s===+b.dataset.ms?0:+b.dataset.ms;if(b.dataset.mw)m.w=m.w===+b.dataset.mw?0:+b.dataset.mw;saveDay(k);render();return}
   if(b.dataset.gs){const id=b.dataset.gs,it=S.items.find(x=>x.id===id),inp=document.querySelector(`[data-gi="${CSS.escape(id)}"]`);if(it&&inp){const v=parseFloat(inp.value),k=dkey(new Date());if(isNaN(v)||v<0){toast('숫자를 입력해 주세요');return}
     (day(k).qty=day(k).qty||{})[id]=v;saveDay(k);if(v>=it.goal.n&&!day(k).checks[id]){toggle(id,true);toast(`${it.name} 목표 달성! 자동으로 체크했어요`)}else{render();toast('기록했어요')}}return}
