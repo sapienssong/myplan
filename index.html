@@ -454,6 +454,9 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .wc svg{display:block}.wc.n svg{width:14px;height:14px}.mrow3 .mlb{white-space:nowrap}.mn .mx{font-style:normal;margin:0 0 0 6px}
 .trow{display:flex;gap:6px;align-items:center;margin-top:6px}.trow:first-child{margin-top:0}.trow .mlb{font-size:12px;font-weight:800;width:44px;flex:none}.trow .pillb{padding:6px 0;font-size:12px;flex:1;min-width:0}.mrow3 .mlb{width:44px;flex:none}
 .mrow3 #mood-n{font-size:16px!important}
+.ddw{display:grid;gap:12px}.blk.dday{position:relative;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat}
+.blk.dday.hasph{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}.dday .dtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dday .dnm{font-weight:800;font-size:17px}.dday .dbig{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}.dday .dsub{font-size:14px;font-weight:700;margin-top:6px;opacity:.9}
+.dday.hasph .dots3{background:rgba(0,0,0,.4);color:#fff;text-shadow:none}
 </style>
 </head>
 <body>
@@ -507,6 +510,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
       <button type="button" data-k="routine">루틴</button>
       <button type="button" data-k="task">할 일 (하루)</button>
       <button type="button" data-k="event">일정</button>
+      <button type="button" data-k="dday">D-DAY</button>
     </div>
     <label>이름<input id="f-name" required maxlength="40" placeholder="예: 혈압약, 물 2L 마시기"></label>
     <div id="l-time"><div style="font-size:14px;font-weight:700;margin-bottom:6px">시간</div>
@@ -548,7 +552,7 @@ const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const mins=t=>{const [h,m]=(t||'00:00').split(':').map(Number);return h*60+m};
 const WD=['일','월','화','수','목','금','토'];
-const KIND={med:'약',routine:'루틴',task:'할 일',event:'일정'};
+const KIND={med:'약',routine:'루틴',task:'할 일',event:'일정',dday:'D-DAY'};
 const isRec=it=>it.kind==='med'||it.kind==='routine';
 const LS='chaenggim.v1';
 const LATE=90; // 몇 분 지나면 '놓침'으로 표시
@@ -600,6 +604,7 @@ function todayList(){
   const now=new Date(),k=dkey(now),nm=now.getHours()*60+now.getMinutes(),ck=day(k).checks;
   const out=[];
   for(const it of S.items){
+    if(it.kind==='dday')continue;
     let done,show=false,carried=false;
     if(it.kind==='task'){
       if(it.doneAt){show=it.doneDay===k;done=true}
@@ -795,7 +800,7 @@ function itemRow(x){
 
 
 const ordBy=(key,arr,id)=>{const o=S.settings?.orders?.[key];if(!o||!o.length)return arr;const ix=x=>{const i=o.indexOf(id(x));return i<0?1e6:i};return arr.map((x,i)=>[x,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(a=>a[0])};
-const SEC_DEF=['mood','hero','late','week','cal','banner','rec','order','plan','task','wrap','goal','upcoming','report','wgrid','month'];
+const SEC_DEF=['mood','hero','dday','late','week','cal','banner','rec','order','plan','task','wrap','goal','upcoming','report','wgrid','month'];
 const secOrder=()=>{if((S.settings?.orderV||0)<4)return SEC_DEF;const r=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));SEC_DEF.forEach((k,i)=>{if(r.includes(k))return;const q=SEC_DEF[i-1],jx=q?r.indexOf(q):-1;r.splice(jx<0?r.length:jx+1,0,k)});return r};
 function applyOrder(){const o=secOrder().filter(k=>k!=='rec');document.querySelectorAll('.sw').forEach(el=>{const k=el.dataset.sec;el.style.order=k==='rec'?(o.indexOf('week')+1)*2+1:(o.indexOf(k)+1)*2})}
 const vkOn=()=>null;
@@ -894,6 +899,12 @@ async function reportBlk(){
     ${best?`<div class="rrow"><b>제일 잘 지킨 것</b><span>${esc(best.it.name)} ${Math.round(best.r*100)}%</span></div>`:''}${worst&&worst!==best&&worst.r<1?`<div class="rrow"><b>자주 놓친 것</b><span>${esc(worst.it.name)} ${Math.round(worst.r*100)}%</span></div>`:''}
     ${!isSun?'<div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="pillb sm" id="rep-t">접기</button></div>':''}</div>`;
 }
+function ddayBlk(){
+  const ds=S.items.filter(it=>it.kind==='dday'&&it.date);if(!ds.length)return '';const tk=dkey(new Date());
+  ds.sort((a,b)=>{const fa=a.date>=tk,fb=b.date>=tk;return fa!==fb?(fa?-1:1):(fa?a.date.localeCompare(b.date):b.date.localeCompare(a.date))});
+  return '<h2 class="sec">D-DAY</h2><div class="ddw" data-sort="dd">'+ordBy('dd',ds,x=>x.id).map(it=>{const u=(it.photos||[]).map(phSrc).find(Boolean);
+    return `<div class="blk dday ${u?'hasph':'sky'}" data-k="${esc(it.id)}"${u?` style="background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.6)),url('${esc(u)}')"`:''}><div class="dtop"><span class="dnm">${esc(it.name)}</span><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div><div><div class="dbig num">${ddy(it.date)}</div><div class="dsub">${mdw(it.date)}${it.note?' · '+esc(it.note):''}</div></div></div>`}).join('')+'</div>';
+}
 function nowBlk(list){
   const a=ordBy('now',list.filter(x=>x.ovd),x=>x.it.id);if(!a.length)return '';
   return `<h2 class="sec">지금 챙길 시간이에요</h2><div class="blk pink nowb" data-sort="now">`+a.map(x=>{const it=x.it,n=snzN(it.id);
@@ -951,7 +962,7 @@ function renderToday(list){
   }
   if(!vk&&list.length&&!list.some(x=>x.it.kind!=='task'))secs.plan='';
   if(!vk&&S.items.length){const _tk=dkey(new Date()),_oth=calSel&&calSel!==_tk;if(_oth)tkL=ordBy('plan:task',S.items.filter(it=>it.kind==='task'&&it.date===calSel).map(it=>({it,done:!!it.doneAt,late:false,carried:false})),x=>x.it.id);const tn=tkL.filter(x=>x.done).length;secs.task='<h2 class="sec">'+(_oth?fmtD(calSel)+' 할 일':'오늘 할 일')+'</h2><div class="blk pink wide" data-k="task"><div class="gh"><h3>할 일</h3><span class="num">'+tn+'/'+tkL.length+'</span></div>'+(tkL.length?'<div class="ilist" data-sort="plan:task">'+tkL.filter(x=>!x.done).map(itemRow).join('')+'</div>'+doneTail('task',tkL):'<p style="margin:6px 0">'+(_oth?'이 날 할 일이 없어요.':'오늘 할 일이 없어요.')+' 아래 + 추가에서 "할 일"로 넣을 수 있어요.</p>')+'</div>'}
-  if(!vk){secs.wrap=wrapBlk(list);secs.mood=moodBlk()}
+  if(!vk){secs.wrap=wrapBlk(list);secs.mood=moodBlk();secs.dday=ddayBlk()}
   if(!vk)secs.upcoming=upcomingBlk();
   v.innerHTML=SEC_DEF.filter(k=>secs[k]).map(k=>wrapSec(k,secs[k])).join('');
   applyOrder();
@@ -989,7 +1000,7 @@ function renderList(){
   if(!S.items.length){v.innerHTML='<div class="blk mint tab empty"><h2>아직 아무것도 없어요</h2><p style="margin:6px 0 0">아래 + 추가를 눌러 넣어 주세요.</p></div>';return}
   const sorted=S.items.filter(it=>!(it.kind==='event'&&it.date&&it.date<dkey(new Date()))).sort((a,b)=>(a.kind>b.kind)-(a.kind<b.kind)||mins(a.time)-mins(b.time));
   v.innerHTML=`<div class="blk mint tab"><div class="gh"><span class="badge">${IC.task}</span><h3>챙길 목록</h3><span class="num">${S.items.length}</span></div>`+(listMore?sorted:sorted.slice(0,5)).map(it=>{
-    const rep=it.kind==='task'||it.kind==='event'?(it.date||'날짜 없음'):(!it.days||!it.days.length||it.days.length===7?'매일':[...it.days].sort().map(d=>WD[d]).join(' '));
+    const rep=it.kind==='task'||it.kind==='event'||it.kind==='dday'?(it.date||'날짜 없음'):(!it.days||!it.days.length||it.days.length===7?'매일':[...it.days].sort().map(d=>WD[d]).join(' '));
     return `<div class="mrow"><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">${KIND[it.kind]}</span><span class="num">${esc(it.time||'')}</span><span>${esc(rep)}${it.every>1?` · ${it.every}일마다`:''}${it.until?` · ~${esc(it.until)}`:''}${it.meal?` · ${esc(it.meal)}`:''}</span>${remain(it)!==null?`<span>${esc(stockTxt(it))}</span>`:''}</div></div>
       ${(it.cp||(it.kind==='med'&&typeof it.stock==='number'))?`<a class="pillb sm solid" href="${esc(cpUrl(it))}" target="_blank" rel="noopener noreferrer">URL</a>`:'<span></span>'}<button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button>
       <button class="pillb" data-d="${esc(it.id)}" aria-label="${esc(it.name)} 삭제">삭제</button></div>`}).join('')
@@ -1183,7 +1194,7 @@ function paintMt(){$('#mt-list').innerHTML=fTimes.map(t=>`<button type="button" 
 function paintForm(){
   document.querySelectorAll('#kind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===fKind));
   $('#days').innerHTML=`<button type="button" data-w="all" aria-pressed="${fDays.length===0}">매일</button>`+WD.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="${fDays.includes(i)}">${w}</button>`).join('');
-  $('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event'].includes(fKind);$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=!['med','routine'].includes(fKind);
+  $('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=!['med','routine'].includes(fKind);
 }
 function openForm(id,pre){
   editId=id||null;const it=S.items.find(x=>x.id===id);
@@ -1213,8 +1224,8 @@ $('#f-qty0').addEventListener('input',stkFromQty);$('#f-per').addEventListener('
 $('#del').addEventListener('click',()=>{$('#dlg').close();delItem(editId)});
 $('#frm').addEventListener('submit',e=>{e.preventDefault();
   const name=$('#f-name').value.trim();if(!name)return;
-  const data={photos:fPh,name,kind:fKind,time:$('#f-time').value||'',note:$('#f-note').value.trim(),
-    days:!['med','routine'].includes(fKind)?[]:fDays.length===7?[]:fDays,date:['task','event'].includes(fKind)?$('#f-date').value:null,
+  const data={photos:fPh,name,kind:fKind,time:fKind==='dday'?'':($('#f-time').value||''),note:$('#f-note').value.trim(),
+    days:!['med','routine'].includes(fKind)?[]:fDays.length===7?[]:fDays,date:['task','event','dday'].includes(fKind)?$('#f-date').value:null,
     cp:['med','routine'].includes(fKind)?$('#f-cp').value.trim():'',goal:(fKind==='routine'&&+$('#f-gn').value>0)?{n:+$('#f-gn').value,u:$('#f-gu').value.trim()}:null};
   if(['med','routine'].includes(fKind)){const ev=Math.max(1,Math.min(60,Math.floor(+$('#f-every').value||1)));const old=editId&&S.items.find(x=>x.id===editId);
     data.every=ev;data.until=$('#f-until').value||null;data.meal=$('#f-meal').value||'';
