@@ -457,6 +457,9 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .ddw{display:grid;gap:12px}.blk.dday{position:relative;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat}
 .blk.dday.hasph{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}.dday .dtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dday .dnm{font-weight:800;font-size:17px}.dday .dbig{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}.dday .dsub{font-size:14px;font-weight:700;margin-top:6px;opacity:.9}
 .dday.hasph .dots3{background:rgba(0,0,0,.4);color:#fff;text-shadow:none}
+.ddprev{position:relative;width:100%;aspect-ratio:358/150;border-radius:20px;overflow:hidden;touch-action:none;background:#000}.ddprev img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}.zl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;font-weight:700}.zl input{flex:1}
+.blk.dday .dbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}.blk.dday.hasph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.6));z-index:0;pointer-events:none}.blk.dday>*:not(.dbg){position:relative;z-index:1}
+.dock{transition:opacity .15s}body.dragging .dock{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -526,6 +529,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
     <div id="l-goal" hidden><label>목표량 (선택, 루틴만)</label><div class="qh"><input id="f-gn" type="number" min="0" inputmode="decimal" placeholder="예: 20" aria-label="목표 숫자"><input id="f-gu" maxlength="6" placeholder="쪽, 분, 개" aria-label="단위"></div></div>
     <label>메모 (용량, 방법 등)<input id="f-note" maxlength="60" placeholder="예: 1알, 식후 30분"></label>
     <div><div style="font-size:14px;font-weight:700;margin-bottom:6px">사진</div><div class="ph big" id="f-ph"></div><label class="pillb filebtn" style="margin-top:8px">+ 사진 추가<input id="f-photo" type="file" accept="image/*" multiple hidden></label></div>
+    <div id="l-ddpos" hidden><div style="font-size:14px;font-weight:700;margin:4px 0 6px">보여줄 부분 맞추기</div><div class="ddprev" id="dd-prev"></div><label class="zl">확대 <input id="dd-zoom" type="range" min="1" max="3" step="0.05" value="1"></label><p class="sdesc" style="margin:4px 0 0">사진을 손가락으로 끌어서 위치를 옮겨요.</p></div>
     <div id="l-stk" class="stkw"><div style="font-size:14px;font-weight:700">잔여 수량 (선택) · 복용 가능 일수로 계산해요</div>
       <label>지금 가진 약 개수<input id="f-qty0" type="number" min="0" inputmode="numeric" placeholder="예: 60"></label>
       <label>복용 가능 일수 (개수를 넣으면 자동 계산, 직접 넣어도 돼요)<input id="f-days" type="number" min="0" inputmode="numeric" placeholder="예: 30"></label>
@@ -902,8 +906,8 @@ async function reportBlk(){
 function ddayBlk(){
   const ds=S.items.filter(it=>it.kind==='dday'&&it.date);if(!ds.length)return '';const tk=dkey(new Date());
   ds.sort((a,b)=>{const fa=a.date>=tk,fb=b.date>=tk;return fa!==fb?(fa?-1:1):(fa?a.date.localeCompare(b.date):b.date.localeCompare(a.date))});
-  return '<h2 class="sec">D-DAY</h2><div class="ddw" data-sort="dd">'+ordBy('dd',ds,x=>x.id).map(it=>{const u=(it.photos||[]).map(phSrc).find(Boolean);
-    return `<div class="blk dday ${u?'hasph':'sky'}" data-k="${esc(it.id)}"${u?` style="background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.6)),url('${esc(u)}')"`:''}><div class="dtop"><span class="dnm">${esc(it.name)}</span><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div><div><div class="dbig num">${ddy(it.date)}</div><div class="dsub">${mdw(it.date)}${it.note?' · '+esc(it.note):''}</div></div></div>`}).join('')+'</div>';
+  return '<h2 class="sec">D-DAY</h2><div class="ddw"'+(ds.length>1?' data-sort="dd"':'')+'>'+ordBy('dd',ds,x=>x.id).map(it=>{const u=(it.photos||[]).map(phSrc).find(Boolean);
+    return `<div class="blk dday ${u?'hasph':'sky'}" data-k="${esc(it.id)}">${u?(()=>{const q=it.photoPos||{x:50,y:50,z:1};return `<img class="dbg" src="${esc(u)}" alt="" style="object-position:${q.x}% ${q.y}%;transform:scale(${q.z});transform-origin:${q.x}% ${q.y}%">`})():''}<div class="dtop"><span class="dnm">${esc(it.name)}</span><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div><div><div class="dbig num">${ddy(it.date)}</div><div class="dsub">${mdw(it.date)}${it.note?' · '+esc(it.note):''}</div></div></div>`}).join('')+'</div>';
 }
 function nowBlk(list){
   const a=ordBy('now',list.filter(x=>x.ovd),x=>x.it.id);if(!a.length)return '';
@@ -1188,18 +1192,19 @@ function paintStk(){
 }
 function stkFromQty(){const q=$('#f-qty0').value,per=Math.max(1,+$('#f-per').value||1);$('#f-days').value=q===''?'':Math.floor(+q/per);paintStk()}
 function stkFromDays(){const d=$('#f-days').value,per=Math.max(1,+$('#f-per').value||1);$('#f-qty0').value=d===''?'':Math.round(+d*per);paintStk()}
-function paintPh(){$('#f-ph').innerHTML=fPh.map(r=>{const u=phSrc(r);return u?`<div class="phw"><img src="${esc(u)}" alt=""><button type="button" class="phx" data-fph="${esc(r.id)}" aria-label="사진 빼기">×</button></div>`:''}).join('')}
-let fTimes=[];
+function paintPh(){setTimeout(paintDdp,0);$('#f-ph').innerHTML=fPh.map(r=>{const u=phSrc(r);return u?`<div class="phw"><img src="${esc(u)}" alt=""><button type="button" class="phx" data-fph="${esc(r.id)}" aria-label="사진 빼기">×</button></div>`:''}).join('')}
+let fTimes=[];let fPos={x:50,y:50,z:1};
+function paintDdp(){const bx=$('#l-ddpos');if(!bx)return;const u=fKind==='dday'&&fPh.map(phSrc).find(Boolean);bx.hidden=!u;if(u){$('#dd-prev').innerHTML=`<img src="${esc(u)}" alt="" style="object-position:${fPos.x}% ${fPos.y}%;transform:scale(${fPos.z});transform-origin:${fPos.x}% ${fPos.y}%">`;$('#dd-zoom').value=fPos.z}}
 function paintMt(){$('#mt-list').innerHTML=fTimes.map(t=>`<button type="button" class="pillb sm" data-rt="${t}">${t} ×</button>`).join('')}
 function paintForm(){
   document.querySelectorAll('#kind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===fKind));
   $('#days').innerHTML=`<button type="button" data-w="all" aria-pressed="${fDays.length===0}">매일</button>`+WD.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="${fDays.includes(i)}">${w}</button>`).join('');
-  $('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=!['med','routine'].includes(fKind);
+  paintDdp();$('#l-goal').hidden=fKind!=='routine';$('#l-days').hidden=!['med','routine'].includes(fKind);$('#l-date').hidden=!['task','event','dday'].includes(fKind);$('#l-time').hidden=fKind==='dday';$('#l-stk').hidden=fKind!=='med';$('#l-sch').hidden=!['med','routine'].includes(fKind);$('#l-mt').hidden=!!editId||!['med','routine'].includes(fKind);paintMt();$('#l-cp').hidden=!['med','routine'].includes(fKind);
 }
 function openForm(id,pre){
   editId=id||null;const it=S.items.find(x=>x.id===id);
   $('#dlgT').textContent=it?'수정하기':'새로 추가';$('#del').hidden=!it;
-  fKind=it?.kind||pre?.kind||'med';fDays=[...(it?.days||[])];fTimes=[];
+  fKind=it?.kind||pre?.kind||'med';fPos=it?.photoPos?{x:it.photoPos.x,y:it.photoPos.y,z:it.photoPos.z}:{x:50,y:50,z:1};fDays=[...(it?.days||[])];fTimes=[];
   $('#f-every').value=it?.every||1;$('#f-until').value=it?.until||'';$('#f-meal').value=it?.meal||'';
   $('#f-name').value=it?.name||'';$('#f-time').value=it?.time??pre?.time??'09:00';$('#f-note').value=it?.note||'';$('#f-gn').value=it?.goal?.n||'';$('#f-gu').value=it?.goal?.u||'';
   $('#f-cp').value=it?.cp||'';$('#f-date').value=it?.date||pre?.date||dkey(new Date());
@@ -1219,12 +1224,17 @@ function delItem(id){const it=S.items.find(x=>x.id===id);if(!it)return;
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fKind=b.dataset.k;paintForm()}});
 $('#days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w==='all'){fDays=[];paintForm();return}const w=+b.dataset.w;fDays=fDays.includes(w)?fDays.filter(x=>x!==w):[...fDays,w];if(fDays.length===7)fDays=[];paintForm()});
 document.addEventListener('change',e=>{if(e.target.id==='mood-n'){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{};m.n=e.target.value.trim();saveDay(k)}});
+(()=>{const pv=$('#dd-prev');let st=null;
+  pv.addEventListener('pointerdown',e=>{st={x:e.clientX,y:e.clientY,px:fPos.x,py:fPos.y};try{pv.setPointerCapture(e.pointerId)}catch(_){}});
+  pv.addEventListener('pointermove',e=>{if(!st)return;const r=pv.getBoundingClientRect(),sens=1.3/Math.max(1,fPos.z);fPos.x=Math.max(0,Math.min(100,st.px-(e.clientX-st.x)/r.width*100*sens));fPos.y=Math.max(0,Math.min(100,st.py-(e.clientY-st.y)/r.height*100*sens));paintDdp()});
+  const end=()=>{st=null};pv.addEventListener('pointerup',end);pv.addEventListener('pointercancel',end);
+  $('#dd-zoom').addEventListener('input',e=>{fPos.z=+e.target.value;paintDdp()})})();
 $('#cancel').addEventListener('click',()=>$('#dlg').close());
 $('#f-qty0').addEventListener('input',stkFromQty);$('#f-per').addEventListener('input',()=>{if($('#f-qty0').value!=='')stkFromQty();else stkFromDays()});$('#f-days').addEventListener('input',stkFromDays);
 $('#del').addEventListener('click',()=>{$('#dlg').close();delItem(editId)});
 $('#frm').addEventListener('submit',e=>{e.preventDefault();
   const name=$('#f-name').value.trim();if(!name)return;
-  const data={photos:fPh,name,kind:fKind,time:fKind==='dday'?'':($('#f-time').value||''),note:$('#f-note').value.trim(),
+  const data={photos:fPh,photoPos:fKind==='dday'?{...fPos}:null,name,kind:fKind,time:fKind==='dday'?'':($('#f-time').value||''),note:$('#f-note').value.trim(),
     days:!['med','routine'].includes(fKind)?[]:fDays.length===7?[]:fDays,date:['task','event','dday'].includes(fKind)?$('#f-date').value:null,
     cp:['med','routine'].includes(fKind)?$('#f-cp').value.trim():'',goal:(fKind==='routine'&&+$('#f-gn').value>0)?{n:+$('#f-gn').value,u:$('#f-gu').value.trim()}:null};
   if(['med','routine'].includes(fKind)){const ev=Math.max(1,Math.min(60,Math.floor(+$('#f-every').value||1)));const old=editId&&S.items.find(x=>x.id===editId);
