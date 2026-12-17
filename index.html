@@ -460,6 +460,8 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .ddprev{position:relative;width:100%;aspect-ratio:358/150;border-radius:20px;overflow:hidden;touch-action:none;background:#000}.ddprev img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}.zl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;font-weight:700}.zl input{flex:1}
 .blk.dday .dbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}.blk.dday.hasph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.6));z-index:0;pointer-events:none}.blk.dday>*:not(.dbg){position:relative;z-index:1}
 .dock{transition:opacity .15s}body.dragging .dock{opacity:0;pointer-events:none}
+.sw,.sw *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sw img{-webkit-user-drag:none;pointer-events:none}.sw .dbg{touch-action:manipulation}
+.sw input,.sw textarea{-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
@@ -1128,14 +1130,16 @@ document.addEventListener('pointerdown',e=>{
   if(!el){el=e.target.closest('.sw');inner=false}
   if(!el)return;
   lpStart={x:e.clientX,y:e.clientY};clearTimeout(lpT);
-  lpT=setTimeout(()=>{if(lpStart)dragBegin(el,lpStart.x,lpStart.y,inner)},450);
+  lpT=setTimeout(()=>{if(lpStart)dragBegin(el,lpStart.x,lpStart.y,inner)},400);
 });
 document.addEventListener('pointermove',e=>{
   if(dragSt){dragMove(e.clientY,e.clientX);return}
-  if(lpStart&&(Math.abs(e.clientX-lpStart.x)>9||Math.abs(e.clientY-lpStart.y)>9)){clearTimeout(lpT);lpStart=null}
+  if(lpStart&&(Math.abs(e.clientX-lpStart.x)>14||Math.abs(e.clientY-lpStart.y)>14)){clearTimeout(lpT);lpStart=null}
 });
-for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{clearTimeout(lpT);lpStart=null;dragEnd()});
-document.addEventListener('touchmove',e=>{if(dragSt)e.preventDefault()},{passive:false});
+document.addEventListener('pointerup',()=>{clearTimeout(lpT);lpStart=null;dragEnd()});
+document.addEventListener('pointercancel',e=>{clearTimeout(lpT);lpStart=null;if(dragSt&&e.pointerType==='touch')return;dragEnd()});
+document.addEventListener('touchmove',e=>{if(dragSt){e.preventDefault();const t=e.touches&&e.touches[0];if(t)dragMove(t.clientY,t.clientX)}},{passive:false});
+for(const t of ['touchend','touchcancel'])document.addEventListener(t,()=>{clearTimeout(lpT);lpStart=null;dragEnd()});
 document.addEventListener('contextmenu',e=>{if(dragSt||e.target.closest('.sw'))e.preventDefault()});
 function render(){
   if(dragSt)return;applyBig();
