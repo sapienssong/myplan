@@ -943,6 +943,8 @@ function renderToday(list){
     return `<div class="blk ${c} wide" data-k="${esc(g)}"><div class="gh"><h3>${g}</h3><span class="num">${dn}/${a.length}</span></div><div class="ilist" data-sort="plan:${esc(g)}">${a.filter(x=>!x.done).map(itemRow).join('')}</div>${doneTail(g,a)}</div>`}).join('')+'</div>';
   }
   if(!vk&&list.length&&!list.some(x=>x.it.kind!=='task'))secs.plan='';
+  if(!vk){const _k=dkey(new Date()),_sk=day(_k).skip||{},_sl=S.items.filter(it=>isRec(it)&&_sk[it.id]&&!day(_k).checks[it.id]&&appliesOn(it,new Date()));
+    if(_sl.length)secs.plan=(secs.plan||'')+`<div class="blk sky skipb"><div class="gh"><h3>건너뛴 항목</h3><span class="num">${_sl.length}</span></div>`+_sl.map(it=>`<div class="wrow"><span class="nm">${esc(it.name)}</span><button class="pillb sm" data-usk="${esc(it.id)}">되돌리기</button></div>`).join('')+'</div>'}
   if(!vk&&S.items.length){const _tk=dkey(new Date()),_oth=calSel&&calSel!==_tk;if(_oth)tkL=ordBy('plan:task',S.items.filter(it=>it.kind==='task'&&it.date===calSel).map(it=>({it,done:!!it.doneAt,late:false,carried:false})),x=>x.it.id);const tn=tkL.filter(x=>x.done).length;secs.task='<h2 class="sec">'+(_oth?fmtD(calSel)+' 할 일':'오늘 할 일')+'</h2><div class="blk pink wide" data-k="task"><div class="gh"><h3>할 일</h3><span class="num">'+tn+'/'+tkL.length+'</span></div>'+(tkL.length?'<div class="ilist" data-sort="plan:task">'+tkL.filter(x=>!x.done).map(itemRow).join('')+'</div>'+doneTail('task',tkL):'<p style="margin:6px 0">'+(_oth?'이 날 할 일이 없어요.':'오늘 할 일이 없어요.')+' 아래 + 추가에서 "할 일"로 넣을 수 있어요.</p>')+'</div>'}
   if(!vk){secs.wrap=wrapBlk(list);secs.mood=moodBlk()}
   if(!vk)secs.upcoming=upcomingBlk();
@@ -1251,6 +1253,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);render();return}
   if(b.dataset.sn){const [i,m]=b.dataset.sn.split('|');snooze(i,+m);return}
   if(b.dataset.sd){const g=b.dataset.sd;shownDone.has(g)?shownDone.delete(g):shownDone.add(g);render();return}
+  if(b.dataset.usk){const k=dkey(new Date());if(day(k).skip)delete day(k).skip[b.dataset.usk];saveDay(k);render();return}
   if(b.dataset.wsk){const it=S.items.find(x=>x.id===b.dataset.wsk);if(it){if(it.kind==='task'){const t=new Date();t.setDate(t.getDate()+1);it.date=dkey(t);saveCfg();toast(`${it.name} 내일로 넘겼어요`)}else{const k=dkey(new Date());(day(k).skip=day(k).skip||{})[it.id]=1;saveDay(k);toastU(`${it.name} 오늘은 건너뛰었어요`,()=>{delete day(k).skip[it.id];saveDay(k);render()})}render()}return}
   if(b.dataset.mc||b.dataset.ms||b.dataset.mw){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{};if(b.dataset.mc)m.c=m.c===+b.dataset.mc?0:+b.dataset.mc;if(b.dataset.ms)m.s=m.s===+b.dataset.ms?0:+b.dataset.ms;if(b.dataset.mw)m.w=m.w===+b.dataset.mw?0:+b.dataset.mw;saveDay(k);render();return}
   if(b.dataset.gs){const id=b.dataset.gs,it=S.items.find(x=>x.id===id),inp=document.querySelector(`[data-gi="${CSS.escape(id)}"]`);if(it&&inp){const v=parseFloat(inp.value),k=dkey(new Date());if(isNaN(v)||v<0){toast('숫자를 입력해 주세요');return}
