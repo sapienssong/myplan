@@ -463,6 +463,11 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .dock{transition:opacity .15s}body.dragging .dock{opacity:0;pointer-events:none}
 .sw,.sw *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sw img{-webkit-user-drag:none;pointer-events:none}.sw .dbg{touch-action:manipulation}
 .sw input,.sw textarea{-webkit-user-select:text;user-select:text}
+
+.blk.cream{background:var(--cream);color:#131313}
+.blk[data-bc]{color:#131313}
+.blk[data-bc=lime]{background:#f1cf4d!important}.blk[data-bc=mint]{background:#a9d673!important}.blk[data-bc=pink]{background:#ea7d5e!important}.blk[data-bc=sky]{background:#78b6ff!important}.blk[data-bc=cream]{background:#f5e9c8!important}.blk[data-bc=white]{background:#fff!important}.blk[data-bc=lav]{background:#c9b8f5!important}
+.bcr{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 0;border-top:1.5px solid rgba(0,0,0,.15);font-size:13px;font-weight:700}.bcs{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.bcd{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.25);padding:0;cursor:pointer}.bcd.on{border-color:#131313;box-shadow:0 0 0 2px #fff inset,0 0 0 1px #131313}.bcd.auto{width:auto;border-radius:99px;padding:0 8px;font-size:11px;font-weight:800;background:transparent;color:#131313}.bcd.auto.on{background:#131313;color:#fff;box-shadow:none}.bcs{justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -1010,6 +1015,31 @@ async function renderHist(){
 }
 
 let listMore=false;
+const BCOL=[['lime','노랑'],['mint','초록'],['pink','코랄'],['sky','파랑'],['cream','크림'],['white','흰색'],['lav','보라']];
+const BHEX={lime:'#f1cf4d',mint:'#a9d673',pink:'#ea7d5e',sky:'#78b6ff',cream:'#f5e9c8',white:'#ffffff',lav:'#c9b8f5'};
+const BKEYS=[['mood','컨디션·날씨·수면 입력'],['late','지금 챙길 시간'],['cal:0','캘린더'],['cal:1','선택한 날 일정'],['order','주문'],['plan:약','약 박스'],['plan:루틴','루틴 박스'],['plan:오늘 일정','오늘 일정 박스'],['task','오늘 할 일'],['wrap','하루 마무리'],['goal','루틴 목표량'],['upcoming','다가오는 일정'],['wgrid','이번 주 약·루틴표'],['month','이번 달 이행률'],['report','주간 리포트'],['rec','이행률(지난 날)'],['l:챙길 목록','목록: 챙길 목록'],['l:컨디션·날씨·수면 기록','목록: 컨디션 기록'],['l:알림 · 화면 설정','목록: 알림·화면 설정'],['l:백업 · 내보내기','목록: 백업'],['l:홈 화면에 추가','목록: 홈 화면 추가']];
+function bkeyOf(el){
+  const sw=el.closest('.sw');
+  if(sw){const sec=sw.dataset.sec;if(sec==='dday'||sec==='hero')return null;
+    if(sec==='plan')return 'plan:'+(el.dataset.k||'');
+    if(sec==='cal'){return 'cal:'+[...sw.querySelectorAll('.blk')].indexOf(el)}
+    return sec}
+  if(el.closest('#v-list')){const h=el.querySelector('h3')||el.querySelector('h2');return h?'l:'+h.textContent.trim():null}
+  return null;
+}
+function applyColors(){
+  const c=S.settings?.colors||{};
+  document.querySelectorAll('#v-today .blk,#v-list .blk').forEach(el=>{
+    const k=bkeyOf(el),v=k&&c[k];
+    if(v&&BHEX[v]){if(el.dataset.bc!==v)el.dataset.bc=v}else if(el.dataset.bc)delete el.dataset.bc;
+  });
+}
+function colorBlk(){
+  const c=S.settings?.colors||{};
+  return `<div class="blk cream tab bcb"><div class="gh"><h3>박스 색상</h3></div><p class="sdesc">박스마다 원하는 색을 골라요. 안 고르면 기본 색이에요.</p>`
+   +BKEYS.map(([k,l])=>`<div class="bcr"><span>${esc(l)}</span><div class="bcs"><button type="button" class="bcd auto ${c[k]?'':'on'}" data-bk="${esc(k)}" data-bv="" aria-label="${esc(l)} 기본 색">자동</button>${BCOL.map(([v,n])=>`<button type="button" class="bcd ${c[k]===v?'on':''}" style="background:${BHEX[v]}" data-bk="${esc(k)}" data-bv="${v}" aria-label="${esc(l)} ${n}"></button>`).join('')}</div></div>`).join('')
+   +`<div class="btns" style="justify-content:flex-start;margin-top:12px"><button class="pillb" data-bkreset>모두 기본 색으로</button></div></div>`;
+}
 let mlYear=null,mlOpen=null;
 function moodLogBlk(){
   const ml=S.settings?.moodLog||{},ks=Object.keys(ml).filter(k=>ml[k]&&(ml[k].c||ml[k].w||ml[k].s||ml[k].n)).sort().reverse();
@@ -1044,6 +1074,7 @@ function renderList(){
     +(sorted.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="lmore">${listMore?'접기 −':`더보기 +${sorted.length-5}`}</button></div>`:'')
     +`<div class="btns" style="justify-content:flex-start;margin-top:14px"><button class="pillb solid" id="notif">휴대폰 알림 켜기 시도</button></div></div>
     ${moodLogBlk()}
+    ${colorBlk()}
     <div class="blk pink tab"><div class="gh"><h3>알림 · 화면 설정</h3></div>
       <label class="ckl"><input type="checkbox" id="nt-sound" ${(S.settings?.nt?.sound!==false)?'checked':''}> 알림 소리</label>
       <label class="ckl"><input type="checkbox" id="nt-re" ${(S.settings?.nt?.re!==false)?'checked':''}> 안 챙기면 30분마다 다시 알림</label>
@@ -1211,6 +1242,7 @@ function render(){
   $('#hint').hidden=tab!=='today';
 }
 
+new MutationObserver(()=>applyColors()).observe(document.body,{childList:true,subtree:true});
 function setTab(t){tab=t;
   for(const k of ['today','cal','list']){$('#t-'+k).setAttribute('aria-selected',k===t);$('#v-'+k).hidden=k!==t}
   render();}
@@ -1346,6 +1378,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(k).then(()=>render());render();return}
   if(b.dataset.my){mlYear=b.dataset.my;const ml=S.settings?.moodLog||{},ks=Object.keys(ml).filter(k=>k.startsWith(mlYear)).sort();mlOpen=new Set(ks.length?[ks[ks.length-1].slice(0,7)]:[]);renderList();return}
   if(b.dataset.mm){mlOpen=mlOpen||new Set();mlOpen.has(b.dataset.mm)?mlOpen.delete(b.dataset.mm):mlOpen.add(b.dataset.mm);renderList();return}
+  if(b.dataset.bk!==undefined&&b.dataset.bv!==undefined){S.settings=S.settings||{};const c=S.settings.colors=S.settings.colors||{};if(b.dataset.bv)c[b.dataset.bk]=b.dataset.bv;else delete c[b.dataset.bk];saveCfg();renderList();applyColors();return}
+  if(b.hasAttribute('data-bkreset')){S.settings=S.settings||{};S.settings.colors={};saveCfg();renderList();applyColors();toast('기본 색으로 돌렸어요');return}
   if(b.dataset.sn){const [i,m]=b.dataset.sn.split('|');snooze(i,+m);return}
   if(b.dataset.sd){const g=b.dataset.sd;shownDone.has(g)?shownDone.delete(g):shownDone.add(g);render();return}
   if(b.dataset.usk){const k=dkey(new Date());if(day(k).skip)delete day(k).skip[b.dataset.usk];saveDay(k);render();return}
