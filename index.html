@@ -450,6 +450,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .moodb{padding:12px 14px!important}.moodb .mrw2{gap:4px}.moodb .mj{padding:4px 0;border-radius:14px;gap:0}.moodb .mj svg{max-width:40px}.moodb .mj span{display:none}
 .moodb .wrw{margin-top:4px;gap:4px}.moodb .wj{padding:3px 0;border-radius:12px}.moodb .wj span{display:none}.moodb .wj i svg{width:30px;height:30px}
 .mrow3{display:flex;gap:6px;align-items:center;margin-top:6px}.mrow3 .mlb{font-size:12px;font-weight:800}.mrow3 .pillb{padding:6px 10px;font-size:12px}.mrow3 #mood-n{flex:1;min-width:0;margin:0;padding:7px 12px;width:auto;font-size:13px}
+.mx{color:#d93a2e;font-weight:800;font-size:12px;margin-right:6px}
 </style>
 </head>
 <body>
@@ -684,6 +685,8 @@ async function weekGrid(){
       const ok=!!S.days[k]?.checks?.[it.id];
       if(k>tk)return '<span class="wc f" title="예정"></span>';
       tot++;it2++;if(ok){okc++;iy++}
+      const sk=!ok&&S.days[k]?.skip?.[it.id];
+      if(sk)return `<span class="wc n" title="${k} 건너뜀">×</span>`;
       if(k===tk&&!ok)return '<span class="wc t" title="오늘 아직"></span>';
       return ok?`<span class="wc y" title="${k} 완료">${CKB}</span>`:`<span class="wc n" title="${k} 놓침">×</span>`}).join('');
     const ip=it2?Math.round(iy/it2*100):null;
@@ -898,11 +901,11 @@ async function monthBlk(){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),N=Math.max(45,now.getDate());
   const days=[...Array(N)].map((_,i)=>new Date(y,m,now.getDate()-i));
   await Promise.all(days.map(d=>loadDay(dkey(d))));
-  let tot=0,ok=0;const per={};its.forEach(it=>per[it.id]=[0,0]);
+  let tot=0,ok=0,skT=0;const per={},skc={};its.forEach(it=>{per[it.id]=[0,0];skc[it.id]=0});
   let streak=0,best=0,run=0,stop=false;
   days.forEach((d,i)=>{const k=dkey(d),ck=S.days[k]?.checks||{};
     const rs=its.filter(it=>appliesOn(it,d)&&(!it.created||it.created<=k));
-    if(d.getMonth()===m)its.filter(it=>appliesOn(it,d)).forEach(it=>{per[it.id][1]++;tot++;if(ck[it.id]){per[it.id][0]++;ok++}});
+    if(d.getMonth()===m)its.filter(it=>appliesOn(it,d)).forEach(it=>{per[it.id][1]++;tot++;if(ck[it.id]){per[it.id][0]++;ok++}else if(S.days[k]?.skip?.[it.id]){skc[it.id]++;skT++}});
     if(!rs.length)return;
     const full=rs.every(it=>ck[it.id]);
     if(!stop){if(full)streak++;else if(i>0)stop=true}
@@ -910,8 +913,8 @@ async function monthBlk(){
   [...days].reverse().forEach(d=>{const k=dkey(d),ck=S.days[k]?.checks||{};const rs=its.filter(it=>appliesOn(it,d)&&(!it.created||it.created<=k));if(!rs.length)return;if(rs.every(it=>ck[it.id])){run++;best=Math.max(best,run)}else if(k!==dkey(now))run=0});
   const lg=S.settings?.snzLog||{};let sz=0;Object.keys(lg).forEach(k=>{if(k.startsWith(`${y}-${pad(m+1)}`))sz+=Object.values(lg[k]).reduce((a,b)=>a+b,0)});
   const rows=ordBy('mk',its,x=>x.id).map(it=>{const [a,b]=per[it.id],pc=b?Math.round(a/b*100):null;
-    return `<div class="mrw" data-k="${esc(it.id)}"><span class="mn">${esc(it.name)}</span><i class="bar"><b style="width:${pc||0}%"></b></i><span class="num ${pc!=null&&pc<70?'lo':''}">${pc==null?'–':pc+'%'}</span></div>`}).join('');
-  return `<h2 class="sec">이번 달 이행률</h2><div class="blk lime mkb"><div class="wsum"><div><small>${m+1}월 총 이행률</small><span class="num">${tot?Math.round(ok/tot*100):0}<sup>%</sup></span></div><span class="wcnt">🔥 연속 ${streak}일<br>최고 ${best}일${sz?`<br>미룬 횟수 ${sz}번`:''}</span></div><div class="mrs" data-sort="mk">${rows}</div></div>`;
+    return `<div class="mrw" data-k="${esc(it.id)}"><span class="mn">${esc(it.name)}</span><i class="bar"><b style="width:${pc||0}%"></b></i>${skc[it.id]?`<span class="mx" title="건너뜀">×${skc[it.id]}</span>`:''}<span class="num ${pc!=null&&pc<70?'lo':''}">${pc==null?'–':pc+'%'}</span></div>`}).join('');
+  return `<h2 class="sec">이번 달 이행률</h2><div class="blk lime mkb"><div class="wsum"><div><small>${m+1}월 총 이행률</small><span class="num">${tot?Math.round(ok/tot*100):0}<sup>%</sup></span></div><span class="wcnt">🔥 연속 ${streak}일<br>최고 ${best}일${skT?`<br>건너뜀 ×${skT}`:''}${sz?`<br>미룬 횟수 ${sz}번`:''}</span></div><div class="mrs" data-sort="mk">${rows}</div></div>`;
 }
 const wrapSec=(k,h)=>h?`<div class="sw" data-sec="${k}">${h}</div>`:'';
 function renderToday(list){
@@ -943,8 +946,6 @@ function renderToday(list){
     return `<div class="blk ${c} wide" data-k="${esc(g)}"><div class="gh"><h3>${g}</h3><span class="num">${dn}/${a.length}</span></div><div class="ilist" data-sort="plan:${esc(g)}">${a.filter(x=>!x.done).map(itemRow).join('')}</div>${doneTail(g,a)}</div>`}).join('')+'</div>';
   }
   if(!vk&&list.length&&!list.some(x=>x.it.kind!=='task'))secs.plan='';
-  if(!vk){const _k=dkey(new Date()),_sk=day(_k).skip||{},_sl=S.items.filter(it=>isRec(it)&&_sk[it.id]&&!day(_k).checks[it.id]&&appliesOn(it,new Date()));
-    if(_sl.length)secs.plan=(secs.plan||'')+`<div class="blk sky skipb"><div class="gh"><h3>건너뛴 항목</h3><span class="num">${_sl.length}</span></div>`+_sl.map(it=>`<div class="wrow"><span class="nm">${esc(it.name)}</span><button class="pillb sm" data-usk="${esc(it.id)}">되돌리기</button></div>`).join('')+'</div>'}
   if(!vk&&S.items.length){const _tk=dkey(new Date()),_oth=calSel&&calSel!==_tk;if(_oth)tkL=ordBy('plan:task',S.items.filter(it=>it.kind==='task'&&it.date===calSel).map(it=>({it,done:!!it.doneAt,late:false,carried:false})),x=>x.it.id);const tn=tkL.filter(x=>x.done).length;secs.task='<h2 class="sec">'+(_oth?fmtD(calSel)+' 할 일':'오늘 할 일')+'</h2><div class="blk pink wide" data-k="task"><div class="gh"><h3>할 일</h3><span class="num">'+tn+'/'+tkL.length+'</span></div>'+(tkL.length?'<div class="ilist" data-sort="plan:task">'+tkL.filter(x=>!x.done).map(itemRow).join('')+'</div>'+doneTail('task',tkL):'<p style="margin:6px 0">'+(_oth?'이 날 할 일이 없어요.':'오늘 할 일이 없어요.')+' 아래 + 추가에서 "할 일"로 넣을 수 있어요.</p>')+'</div>'}
   if(!vk){secs.wrap=wrapBlk(list);secs.mood=moodBlk()}
   if(!vk)secs.upcoming=upcomingBlk();
