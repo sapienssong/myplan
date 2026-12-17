@@ -807,7 +807,8 @@ function itemRow(x){
 
 const ordBy=(key,arr,id)=>{const o=S.settings?.orders?.[key];if(!o||!o.length)return arr;const ix=x=>{const i=o.indexOf(id(x));return i<0?1e6:i};return arr.map((x,i)=>[x,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(a=>a[0])};
 const SEC_DEF=['mood','hero','dday','late','week','cal','banner','rec','order','plan','task','wrap','goal','upcoming','report','wgrid','month'];
-const secOrder=()=>{if((S.settings?.orderV||0)<4)return SEC_DEF;const r=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));SEC_DEF.forEach((k,i)=>{if(r.includes(k))return;const q=SEC_DEF[i-1],jx=q?r.indexOf(q):-1;r.splice(jx<0?r.length:jx+1,0,k)});return r};
+const secOrder=()=>{const _r=_secOrder();return ['mood',..._r.filter(k=>k!=='mood')]};
+const _secOrder=()=>{if((S.settings?.orderV||0)<4)return SEC_DEF;const r=(S.settings?.order||[]).filter(k=>SEC_DEF.includes(k));SEC_DEF.forEach((k,i)=>{if(r.includes(k))return;const q=SEC_DEF[i-1],jx=q?r.indexOf(q):-1;r.splice(jx<0?r.length:jx+1,0,k)});return r};
 function applyOrder(){const o=secOrder().filter(k=>k!=='rec');document.querySelectorAll('.sw').forEach(el=>{const k=el.dataset.sec;el.style.order=k==='rec'?200:(o.indexOf(k)+1)*2})}
 const vkOn=()=>{const t=dkey(new Date());return calSel&&calSel<t?calSel:null};
 let recMore=false;
@@ -820,7 +821,7 @@ function recBlk(k){
   const tkr=it=>`<div class="item ${it.doneAt?'done':''}"><span class="chk" aria-hidden="true">${it.doneAt?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">할 일</span></div></div><div class="tcol"></div></div>`;
   const _y=new Date();_y.setDate(_y.getDate()-1);
   return `<h2 class="sec">${k===dkey(_y)?'어제의 이행률':fmtD(k)+(fut?' 예정':' 이행률')}</h2><div class="blk lime recb"><div class="wsum"><div><small>${fut?'이 날 예정':'이 날 이행률'}</small><span class="num">${fut?tot+'개':pc+'<sup>%</sup>'}</span></div><span class="wcnt">${fut?'':`${done}번 챙김${tot-done?`<br>${tot-done}번 놓침`:''}`}</span></div>
-    ${(()=>{const all=[...E.rc.map(row),...E.ev.map(evr),...E.tk.map(tkr)];return (recMore?all:all.slice(0,5)).join('')+(all.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="rec-more">${recMore?'접기 −':`더보기 +${all.length-5}`}</button></div>`:'')})()}${!E.rc.length&&!E.ev.length&&!E.tk.length?'<p style="margin:6px 0">이 날은 기록이 없어요.</p>':''}
+    ${moodTxt(moodOf(k))?`<p class="sdesc" style="margin:8px 0 4px">${moodTxt(moodOf(k))}</p>`:''}${(()=>{const all=[...E.rc.map(row),...E.ev.map(evr),...E.tk.map(tkr)];return (recMore?all:all.slice(0,5)).join('')+(all.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="rec-more">${recMore?'접기 −':`더보기 +${all.length-5}`}</button></div>`:'')})()}${!E.rc.length&&!E.ev.length&&!E.tk.length?'<p style="margin:6px 0">이 날은 기록이 없어요.</p>':''}
     <div class="btns" style="justify-content:flex-start;margin-top:12px"><button class="pillb solid" data-wd="${tk}">오늘로 돌아가기</button></div></div>`;
 }
 
@@ -870,10 +871,13 @@ function moodHero(){
   const rain=(m.c&&m.c<=2)||m.w===4;
   return `<div class="mhero">${m.c?`<span class="mch mo${m.c}">${moodSvg(m.c,76)}</span>`:''}${m.w?`<span class="wth w${m.w}">${weatherSvg(m.w,44)}</span>`:''}</div>`;
 }
+
+const moodOf=k=>(S.settings?.moodLog?.[k])||S.days[k]?.mood||null;
+const moodTxt=m=>{if(!m)return '';const a=[];if(m.c)a.push('컨디션 '+MLAB[m.c]);if(m.w)a.push('날씨 '+WLAB[m.w]);if(m.s)a.push('수면 '+SLEEPS[m.s-1]);if(m.n)a.push('“'+esc(m.n)+'”');return a.join(' · ')};
 function moodBlk(){
   const k=dkey(new Date()),m=day(k).mood||{};if(m.ok)return '';
-  let tip='';const ds=Object.keys(S.days).filter(d=>S.days[d]?.mood?.c);
-  if(ds.length>=4){const A=[],B=[];ds.forEach(d=>{const dt=pk(d),ck=S.days[d].checks||{},rs=S.items.filter(it=>it.kind==='med'&&appliesOn(it,dt)&&(!it.created||it.created<=d));if(!rs.length)return;(rs.every(it=>ck[it.id])?A:B).push(S.days[d].mood.c)});
+  let tip='';const ds=Object.keys(S.settings?.moodLog||{}).filter(d=>S.settings.moodLog[d].c);
+  if(ds.length>=4){const A=[],B=[];ds.forEach(d=>{const dt=pk(d),ck=S.days[d]?.checks||{},rs=S.items.filter(it=>it.kind==='med'&&appliesOn(it,dt)&&(!it.created||it.created<=d));if(!rs.length||!S.days[d])return;(rs.every(it=>ck[it.id])?A:B).push(S.settings.moodLog[d].c)});
     const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);if(A.length>=2&&B.length>=2)tip=`<p class="sdesc" style="margin:10px 0 0">약을 다 챙긴 날 컨디션 평균 <b>${av(A)}</b> · 놓친 날 <b>${av(B)}</b> (5점 만점)</p>`}
   return `<div class="blk lime moodb"><div class="trow"><span class="mlb">컨디션</span>${[5,4,3,2,1].map(c=>`<button class="pillb sm ${m.c===c?'solid':''}" data-mc="${c}">${MLAB[c]}</button>`).join('')}</div>
     <div class="trow"><span class="mlb">날씨</span>${[1,2,3,4,5].map(w=>`<button class="pillb sm ${m.w===w?'solid':''}" data-mw="${w}">${WLAB[w]}</button>`).join('')}</div>
@@ -924,6 +928,7 @@ async function monthBlk(){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),N=Math.max(45,now.getDate());
   const days=[...Array(N)].map((_,i)=>new Date(y,m,now.getDate()-i));
   await Promise.all(days.map(d=>loadDay(dkey(d))));
+  const _ml=S.settings?.moodLog||{},_mk=Object.keys(_ml).filter(d=>d.startsWith(`${y}-${pad(m+1)}`)&&_ml[d].c),mAvg=_mk.length?(_mk.reduce((a,d)=>a+_ml[d].c,0)/_mk.length).toFixed(1):'';
   let tot=0,ok=0,skT=0;const per={},skc={};its.forEach(it=>{per[it.id]=[0,0];skc[it.id]=0});
   let streak=0,best=0,run=0,stop=false;
   days.forEach((d,i)=>{const k=dkey(d),ck=S.days[k]?.checks||{};
@@ -937,7 +942,7 @@ async function monthBlk(){
   const lg=S.settings?.snzLog||{};let sz=0;Object.keys(lg).forEach(k=>{if(k.startsWith(`${y}-${pad(m+1)}`))sz+=Object.values(lg[k]).reduce((a,b)=>a+b,0)});
   const rows=ordBy('mk',its,x=>x.id).map(it=>{const [a,b]=per[it.id],pc=b?Math.round(a/b*100):null;
     return `<div class="mrw" data-k="${esc(it.id)}"><span class="mn">${esc(it.name)}${skc[it.id]?`<em class="mx" title="건너뜀">×${skc[it.id]}</em>`:''}</span><i class="bar"><b style="width:${pc||0}%"></b></i><span class="num ${pc!=null&&pc<70?'lo':''}">${pc==null?'–':pc+'%'}</span></div>`}).join('');
-  return `<h2 class="sec">이번 달 이행률</h2><div class="blk lime mkb"><div class="wsum"><div><small>${m+1}월 총 이행률</small><span class="num">${tot?Math.round(ok/tot*100):0}<sup>%</sup></span></div><span class="wcnt">🔥 연속 ${streak}일<br>최고 ${best}일${skT?`<br>건너뜀 ×${skT}`:''}${sz?`<br>미룬 횟수 ${sz}번`:''}</span></div><div class="mrs" data-sort="mk">${rows}</div></div>`;
+  return `<h2 class="sec">이번 달 이행률</h2><div class="blk lime mkb"><div class="wsum"><div><small>${m+1}월 총 이행률</small><span class="num">${tot?Math.round(ok/tot*100):0}<sup>%</sup></span></div><span class="wcnt">🔥 연속 ${streak}일<br>최고 ${best}일${skT?`<br>건너뜀 ×${skT}`:''}${mAvg?`<br>컨디션 평균 ${mAvg}/5`:''}${sz?`<br>미룬 횟수 ${sz}번`:''}</span></div><div class="mrs" data-sort="mk">${rows}</div></div>`;
 }
 const wrapSec=(k,h)=>h?`<div class="sw" data-sec="${k}">${h}</div>`:'';
 function renderToday(list){
@@ -1079,7 +1084,7 @@ function dragBegin(el,x,y,inner){
   dragSt={el,inner,cont:inner?el.parentElement:null,key:inner?el.dataset.k:el.dataset.sec,grab:y-r.top,gx:x-r.left,x,y,twoD};
   if(!twoD){
     const sy=window.scrollY;
-    const els=inner?[...el.parentElement.children].filter(c=>c.dataset.k!==undefined):[...document.querySelectorAll('.sw')].filter(e=>!e.hidden&&e.getClientRects().length>0);
+    const els=inner?[...el.parentElement.children].filter(c=>c.dataset.k!==undefined):[...document.querySelectorAll('.sw')].filter(e=>e.dataset.sec!=='mood'&&!e.hidden&&e.getClientRects().length>0);
     const arr=els.map(e=>{const b=e.getBoundingClientRect();return {e,k:inner?e.dataset.k:e.dataset.sec,top:b.top+sy,h:b.height}}).sort((a,b)=>a.top-b.top);
     const gap=arr.length>1?Math.max(0,arr[1].top-(arr[0].top+arr[0].h)):0;
     const me=arr.find(a=>a.k===dragSt.key);
@@ -1157,7 +1162,7 @@ document.addEventListener('pointerdown',e=>{
   let el=e.target.closest('[data-k]'),inner=true;
   if(el&&!(el.parentElement&&el.parentElement.dataset.sort))el=null;
   if(!el){el=e.target.closest('.sw');inner=false}
-  if(!el)return;
+  if(!el||(!inner&&el.dataset.sec==='mood'))return;
   lpStart={x:e.clientX,y:e.clientY};clearTimeout(lpT);
   lpT=setTimeout(()=>{if(lpStart)dragBegin(el,lpStart.x,lpStart.y,inner)},400);
 });
@@ -1315,7 +1320,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.sd){const g=b.dataset.sd;shownDone.has(g)?shownDone.delete(g):shownDone.add(g);render();return}
   if(b.dataset.usk){const k=dkey(new Date());if(day(k).skip)delete day(k).skip[b.dataset.usk];saveDay(k);render();return}
   if(b.dataset.wsk){const it=S.items.find(x=>x.id===b.dataset.wsk);if(it){if(it.kind==='task'){const t=new Date();t.setDate(t.getDate()+1);it.date=dkey(t);saveCfg();toast(`${it.name} 내일로 넘겼어요`)}else{const k=dkey(new Date());(day(k).skip=day(k).skip||{})[it.id]=1;saveDay(k);toastU(`${it.name} 오늘은 건너뛰었어요`,()=>{delete day(k).skip[it.id];saveDay(k);render()})}render()}return}
-  if(b.hasAttribute('data-msv')){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{},n=$('#mood-n');if(n)m.n=n.value.trim();if(!(m.c||m.w||m.s||m.n)){toast('컨디션·날씨·수면·메모 중 하나는 입력해 주세요');return}m.ok=1;saveDay(k);render();toast('저장했어요. 내일 다시 물어볼게요');return}
+  if(b.hasAttribute('data-msv')){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{},n=$('#mood-n');if(n)m.n=n.value.trim();if(!(m.c||m.w||m.s||m.n)){toast('컨디션·날씨·수면·메모 중 하나는 입력해 주세요');return}m.ok=1;saveDay(k);S.settings=S.settings||{};(S.settings.moodLog=S.settings.moodLog||{})[k]={c:m.c||0,w:m.w||0,s:m.s||0,n:m.n||''};saveCfg();render();toast('저장했어요. 내일 다시 물어볼게요');return}
   if(b.dataset.mc||b.dataset.ms||b.dataset.mw){const k=dkey(new Date()),m=day(k).mood=day(k).mood||{};if(b.dataset.mc)m.c=m.c===+b.dataset.mc?0:+b.dataset.mc;if(b.dataset.ms)m.s=m.s===+b.dataset.ms?0:+b.dataset.ms;if(b.dataset.mw)m.w=m.w===+b.dataset.mw?0:+b.dataset.mw;saveDay(k);render();return}
   if(b.dataset.gs){const id=b.dataset.gs,it=S.items.find(x=>x.id===id),inp=document.querySelector(`[data-gi="${CSS.escape(id)}"]`);if(it&&inp){const v=parseFloat(inp.value),k=dkey(new Date());if(isNaN(v)||v<0){toast('숫자를 입력해 주세요');return}
     (day(k).qty=day(k).qty||{})[id]=v;saveDay(k);if(v>=it.goal.n&&!day(k).checks[id]){toggle(id,true);toast(`${it.name} 목표 달성! 자동으로 체크했어요`)}else{render();toast('기록했어요')}}return}
@@ -1351,11 +1356,12 @@ async function openX(m){
   $('#xt').textContent=m==='xj'?'백업 내보내기':'진료용 복용 기록 (최근 90일)';$('#xd').textContent='불러오는 중…';ta.value='';dlg.showModal();
   const ds=[...Array(90)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-89+i);return d});
   await Promise.all(ds.map(d=>loadDay(dkey(d))));
-  if(m==='xj'){const days={};Object.entries(S.days).forEach(([k,v])=>{if(Object.keys(v.checks||{}).length||(v.photos||[]).length)days[k]={checks:v.checks||{},photos:v.photos||[]}});
+  if(m==='xj'){const days={};Object.entries(S.days).forEach(([k,v])=>{if(Object.keys(v.checks||{}).length||(v.photos||[]).length||v.mood||Object.keys(v.qty||{}).length||Object.keys(v.skip||{}).length)days[k]={checks:v.checks||{},photos:v.photos||[],mood:v.mood||null,qty:v.qty||{},skip:v.skip||{}}});
     ta.value=JSON.stringify({app:'MYPLAN',v:1,at:new Date().toISOString(),items:S.items,settings:S.settings||{},days});$('#xd').textContent='이 내용을 파일로 저장하거나 복사해 두세요. (사진 파일 자체는 포함되지 않아요)'}
   else{const tk=dkey(new Date()),rows=['날짜,항목,종류,예정 시간,체크 시간,상태'];
     ds.forEach(d=>{const k=dkey(d),ck=S.days[k]?.checks||{};S.items.filter(it=>isRec(it)&&appliesOn(it,d)&&(!it.created||it.created<=k)).sort((a,b)=>mins(a.time)-mins(b.time)).forEach(it=>{
       const c=ck[it.id];rows.push([k,it.name.replace(/,/g,' '),KIND[it.kind],it.time||'',c||'',c?'완료':k===tk?'오늘 미완':'놓침'].join(','))})});
+    const ml=S.settings?.moodLog||{},mk=Object.keys(ml).sort();if(mk.length){rows.push('','날짜,컨디션,날씨,수면,코멘트');mk.forEach(k=>{const q=ml[k];rows.push([k,q.c?MLAB[q.c]:'',q.w?WLAB[q.w]:'',q.s?SLEEPS[q.s-1]:'',(q.n||'').replace(/[,\n]/g,' ')].join(','))})}
     ta.value='\ufeff'+rows.join('\n');$('#xd').textContent='엑셀이나 병원 제출용으로 쓸 수 있어요. 파일로 저장하거나 복사해 붙여 넣어요.'}
 }
 async function dlFile(name,text,mime){
@@ -1369,7 +1375,7 @@ function doImport(b){
   if(!d||d.app!=='MYPLAN'||!Array.isArray(d.items)){toast('MYPLAN 백업이 아니에요');return}
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 덮어쓸까요?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='불러오기'}},3500);return}
   S.items=d.items.filter(it=>it&&it.id&&it.name&&it.kind);S.settings=d.settings||{};
-  Object.entries(d.days||{}).forEach(([k,v])=>{const dd=day(k);dd.checks={...(v.checks||{}),...dd.checks};dd.photos=mergePh(v.photos,dd.photos);saveDay(k)});
+  Object.entries(d.days||{}).forEach(([k,v])=>{const dd=day(k);dd.checks={...(v.checks||{}),...dd.checks};dd.photos=mergePh(v.photos,dd.photos);if(v.mood)dd.mood=v.mood;if(v.qty)dd.qty={...v.qty,...(dd.qty||{})};if(v.skip)dd.skip={...v.skip,...(dd.skip||{})};saveDay(k)});
   saveCfg();$('#xdlg').close();render();toast('백업을 불러왔어요');
 }
 
