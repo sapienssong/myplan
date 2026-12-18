@@ -1496,7 +1496,7 @@ document.addEventListener('click',e=>{
   if(b.id==='xj'||b.id==='xc'||b.id==='xi'){openX(b.id);return}
   if(b.id==='xclose'){$('#xdlg').close();return}
   if(b.id==='xcopy'){const t=$('#xta');t.focus();t.setSelectionRange(0,t.value.length);try{navigator.clipboard.writeText(t.value).then(()=>toast('복사했어요')).catch(()=>{document.execCommand('copy');toast('복사했어요')})}catch(e){try{document.execCommand('copy');toast('복사했어요')}catch(e2){toast('길게 눌러서 직접 복사해 주세요')}}return}
-  if(b.id==='xsave'){const m=xMode;dlFile(m==='xc'?'myplan-records.csv':'myplan-backup.json',$('#xta').value,m==='xc'?'text/csv':'application/json');return}
+  if(b.id==='xsave'){const m=xMode;dlFile(m==='xc'?'myplan-records.csv':m==='lj'?'myaccountbook-backup.json':'myplan-backup.json',$('#xta').value,m==='xc'?'text/csv':'application/json');return}
   if(b.id==='xdo'){doImport(b);return}
   if(b.dataset.lb){$('#lbimg').src=b.dataset.lb;$('#lb').showModal();return}
   if(b.dataset.fph){fPh=fPh.filter(r=>r.id!==b.dataset.fph);paintPh();return}
@@ -1531,8 +1531,13 @@ document.addEventListener('change',e=>{
   if(e.target.id==='xphc'&&xBak)paintBak();
   if(e.target.id==='xfin'){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#xta').value=String(r.result||'');const bt=$('#xdo');delete bt.dataset.sure;bt.textContent='불러오기';toast('파일을 읽었어요. 불러오기를 눌러 주세요')};r.onerror=()=>toast('파일을 읽지 못했어요');r.readAsText(f);e.target.value=''}
 });
+window.mpBackupOpen=m=>openX(m);
 async function openX(m){
   xMode=m;const dlg=$('#xdlg'),ta=$('#xta');
+  if(m==='lj'||m==='li'){const imp=m==='li';$('#xsave').hidden=imp;$('#xcopy').hidden=imp;$('#xdo').hidden=!imp;$('#xfile').hidden=!imp;$('#xph').hidden=true;ta.readOnly=!imp;
+    $('#xt').textContent=imp?'가계부 백업 불러오기':'가계부 백업 내보내기';
+    $('#xd').textContent=imp?'저장해 둔 가계부 백업 파일을 "파일 선택"으로 고르거나, 백업 내용을 아래에 붙여 넣고 불러오기를 눌러요. 지금 가계부 기록은 백업 내용으로 바뀌어요.':'파일로 저장하거나 복사해 두세요. 다른 기기의 가계부에서 백업 불러오기로 옮길 수 있어요.';
+    ta.value=imp?'':(window.ledgerExport?window.ledgerExport():'');$('#xdo').textContent='불러오기';delete $('#xdo').dataset.sure;dlg.showModal();return}
   $('#xsave').hidden=m==='xi';$('#xcopy').hidden=m==='xi';$('#xdo').hidden=m!=='xi';$('#xfile').hidden=m!=='xi';$('#xph').hidden=m!=='xj';ta.readOnly=m!=='xi';
   if(m==='xi'){$('#xt').textContent='백업 불러오기';$('#xd').textContent='저장해 둔 백업 파일을 "파일 선택"으로 고르거나, 백업 내용을 아래에 붙여 넣고 불러오기를 눌러요. 지금 데이터는 백업 내용으로 바뀌어요.';ta.value='';$('#xdo').textContent='불러오기';delete $('#xdo').dataset.sure;dlg.showModal();return}
   $('#xt').textContent=m==='xj'?'백업 내보내기':'진료용 복용 기록 (최근 90일)';$('#xd').textContent='불러오는 중…';ta.value='';dlg.showModal();
@@ -1557,6 +1562,11 @@ async function dlFile(name,text,mime){
   catch(e){toast('저장이 막혔어요. 복사를 눌러 붙여 넣어 주세요')}
 }
 function doImport(b){
+  if(xMode==='li'){const t=$('#xta').value.trim();if(!t){toast('백업 내용을 넣어 주세요');return}
+    if(b.dataset.sure!=='1'){try{const j=JSON.parse(t);if(!j||!Array.isArray(j.list))throw 0}catch(e){toast('MY account book 백업이 아니에요');return}
+      b.dataset.sure='1';b.textContent='정말 덮어쓸까요?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='불러오기'}},3500);return}
+    const err=window.ledgerImport?window.ledgerImport(t):'가계부를 찾지 못했어요';if(err){toast(err);return}
+    $('#xdlg').close();toast('가계부 백업을 불러왔어요');return}
   let d;try{d=JSON.parse($('#xta').value.trim())}catch(e){toast('백업 내용이 올바르지 않아요');return}
   if(!d||d.app!=='MYPLAN'||!Array.isArray(d.items)){toast('MYPLAN 백업이 아니에요');return}
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 덮어쓸까요?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='불러오기'}},3500);return}
@@ -1725,6 +1735,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offs
 .empty{font-size:14px;font-weight:600;opacity:.65;margin-top:10px}
 /* 목록 */
 .lst{background:var(--card)}
+/* 꾹 눌러 박스 옮기기 */
+.app>section[data-k]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.app>section[data-k] input{-webkit-user-select:text;user-select:text}
+.app>section.lift{position:relative;z-index:40;transition:box-shadow .15s,scale .15s;scale:1.02;box-shadow:0 18px 40px rgba(0,0,0,.45);cursor:grabbing}
+.app.dragging{touch-action:none}
+.dhint{font-size:12px;text-align:center;opacity:.5;margin:2px 0 0;color:var(--fg)}
 /* 원형 그래프 */
 .pie{background:var(--dk);color:var(--fg)}
 .pie .nb{background:rgba(255,255,255,.12)}
@@ -1844,19 +1860,19 @@ textarea.on{display:block}
     <button class="sb sback" id="sback">가계부로 돌아가기</button>
   </section>
 
-  <section class="blk pie">
+  <section class="blk pie" data-k="pie">
     <div class="hd"><h2 id="piet">이번 달 지출 비중</h2>
       <div class="nav"><button class="nb" id="pm" aria-label="이전 달">‹</button><button class="nb" id="nm" aria-label="다음 달">›</button></div></div>
     <div class="pw" id="pie"></div>
   </section>
 
-  <section class="blk ana">
+  <section class="blk ana" data-k="ana">
     <h2 id="anat">이번 달 소비 분석</h2>
     <p class="lead" id="lead"></p>
     <div id="ana"></div>
   </section>
 
-  <section class="blk hero">
+  <section class="blk hero" data-k="hero">
     <div class="hh"><p class="lb" id="tdl">오늘 쓴 돈</p><button class="back" id="back" hidden>오늘로 ›</button></div>
     <p class="big num" id="tday">0<small>원</small></p>
     <div class="pair">
@@ -1866,7 +1882,7 @@ textarea.on{display:block}
     <div id="bud"></div>
   </section>
 
-  <section class="blk add">
+  <section class="blk add" data-k="add">
     <h2 id="addh">쓴 돈 적기</h2>
     <form class="row" id="f" autocomplete="off">
       <input class="in" id="q" placeholder="입력하세요." enterkeyhint="done" aria-label="내용과 금액">
@@ -1877,24 +1893,25 @@ textarea.on{display:block}
     <div class="chips" id="cchips"></div>
   </section>
 
-  <section class="blk wk">
+  <section class="blk wk" data-k="wk">
     <div class="hd"><h2 id="wkt">이번 주</h2>
       <div class="nav"><button class="nb" id="pw" aria-label="지난주">‹</button><button class="nb" id="nw" aria-label="다음 주">›</button></div></div>
     <div class="sum" id="wsum"></div>
     <div class="chart" id="chart"></div>
   </section>
 
-  <section class="blk cat">
+  <section class="blk cat" data-k="cat">
     <div class="hd"><h2 id="catt">이번 주 분류</h2><div class="seg" role="tablist"><button id="pw0" data-per="w" class="on">주</button><button data-per="m">월</button></div></div>
     <div id="cats"></div>
     <h3 class="wh" id="wht">주차별 기록</h3>
     <div id="weeks"></div>
   </section>
 
-  <section class="blk lst">
+  <section class="blk lst" data-k="lst">
     <div class="dh"><h2 id="dayt">오늘</h2><b class="num" id="dayn"></b></div>
     <div class="gl" id="list"></div>
   </section>
+  <p class="dhint" id="dhint">박스를 꾹 누르면 순서를 바꿀 수 있어요</p>
 </main>
 
 <div class="sh" id="sh"><div class="pan" role="dialog" aria-label="지출 수정">
@@ -1933,15 +1950,15 @@ let S={v:1,list:[],budget:0};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&Array.isArray(j.list))S=Object.assign(S,j)}catch(e){}
 let ldb=null,ready=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  if(ldb&&ready)ldb.doc('me/ledger').set({list:S.list,budget:S.budget||0}).catch(()=>{})};
+  if(ldb&&ready)ldb.doc('me/ledger').set({list:S.list,budget:S.budget||0,order:S.order||null}).catch(()=>{})};
 // MYPLAN과 같은 저장소(폰·PC 동기화) 연결
 const hook=d=>{if(ldb||!d)return;ldb=d;
   ldb.doc('me/ledger').onSnapshot(s=>{
     if(s.metadata?.fromCache&&!s.exists)return;
     const r=s.exists?s.data():null;
     if(!ready){ready=true;const m=new Map((r?.list||[]).map(e=>[e.id,e]));S.list.forEach(e=>{if(!m.has(e.id))m.set(e.id,e)});
-      S.list=[...m.values()];S.budget=r?.budget||S.budget||0;save();render();return}
-    if(r){S.list=r.list||[];S.budget=r.budget||0;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+      S.list=[...m.values()];S.budget=r?.budget||S.budget||0;if(r?.order&&!S.order)S.order=r.order;save();render();window.ledgerApplyOrder&&window.ledgerApplyOrder();return}
+    if(r){S.list=r.list||[];S.budget=r.budget||0;if(r.order&&!document.querySelector('#v-money')?.shadowRoot?.querySelector('.lift')){S.order=r.order;try{localStorage.setItem('oneline-ledger-order',JSON.stringify(r.order))}catch(e){}window.ledgerApplyOrder&&window.ledgerApplyOrder()}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
   },()=>{});
 };
 if(window.__mpDb)hook(window.__mpDb);addEventListener('mp-db',e=>hook(e.detail));
@@ -2225,13 +2242,19 @@ $('sback').onclick=()=>setOpen(false);
 $('gear').onclick=()=>{const o=!$('set').classList.contains('open');setOpen(o);if(o){$('budget').value=S.budget?S.budget.toLocaleString('en-US'):'';scrollTo({top:0,behavior:'smooth'})}};
 $('budget').addEventListener('change',()=>{const v=amt($('budget').value.trim());S.budget=v||0;$('budget').value=S.budget?S.budget.toLocaleString('en-US'):'';save();render()});
 let xmode='';
-$('exp').onclick=async()=>{
-  const txt=JSON.stringify({app:'oneline-ledger',v:1,budget:S.budget,list:S.list});
+window.ledgerExport=()=>JSON.stringify({app:'MYACCOUNTBOOK',v:1,at:new Date().toISOString(),budget:S.budget||0,order:S.order||null,list:S.list},null,1);
+window.ledgerImport=txt=>{let j;try{j=JSON.parse(String(txt).trim())}catch(e){return '백업 내용이 올바르지 않아요'}
+  if(!j||!(j.app==='MYACCOUNTBOOK'||j.app==='oneline-ledger')||!Array.isArray(j.list))return 'MY account book 백업이 아니에요';
+  S.list=j.list.filter(e=>e&&e.id&&e.d&&e.a>0).map(e=>({id:String(e.id),d:String(e.d),a:+e.a,m:String(e.m||''),c:CM[e.c]?e.c:'기타',t:+e.t||Date.now()}));
+  S.budget=+j.budget||0;if(Array.isArray(j.order)){S.order=j.order;try{localStorage.setItem('oneline-ledger-order',JSON.stringify(j.order))}catch(e){}applyOrder()}
+  save();render();return ''};
+$('exp').onclick=async()=>{if(window.mpBackupOpen){window.mpBackupOpen('lj');return}
+  const txt=window.ledgerExport();
   xmode='exp';$('xta').value=txt;$('xta').classList.add('on');$('xbtns').hidden=true;
   try{const f=new File([txt],'ledger-backup.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(txt);toast('복사했어요. 메모 앱 등에 붙여 넣어 두세요')}catch(e){$('xta').select();toast('아래 글을 전부 복사해 두세요')}
 };
-$('imp').onclick=()=>{xmode='imp';$('xta').value='';$('xta').placeholder='백업 내용을 붙여 넣으세요.';$('xta').classList.add('on');$('xbtns').hidden=false};
+$('imp').onclick=()=>{if(window.mpBackupOpen){window.mpBackupOpen('li');return}xmode='imp';$('xta').value='';$('xta').placeholder='백업 내용을 붙여 넣으세요.';$('xta').classList.add('on');$('xbtns').hidden=false};
 function load(txt){
   try{const j=JSON.parse(txt);if(!Array.isArray(j.list))throw 0;
     const have=new Set(S.list.map(e=>e.id));let n=0;
@@ -2248,6 +2271,63 @@ $('xin').addEventListener('change',async e=>{const f=e.target.files[0];if(f)load
 let lastT=today();
 setInterval(()=>{if(today()!==lastT){if(sel===lastT)sel=today();lastT=today();render()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastT){lastT=today();sel=lastT;render()}});
+
+// 박스 순서 (꾹 눌러 끌기)
+const OKEY='oneline-ledger-order';
+try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(Array.isArray(o))S.order=o}catch(e){}
+function applyOrder(){
+  const app=$('app'),hint=$('dhint');if(!Array.isArray(S.order))return;
+  const secs=[...app.querySelectorAll(':scope>section[data-k]')];
+  const ix=k=>{const i=S.order.indexOf(k);return i<0?99:i};
+  secs.sort((a,b)=>ix(a.dataset.k)-ix(b.dataset.k)).forEach(el=>app.insertBefore(el,hint));
+}
+window.ledgerApplyOrder=applyOrder;
+function saveOrder(){S.order=[...$('app').querySelectorAll(':scope>section[data-k]')].map(x=>x.dataset.k);
+  try{localStorage.setItem(OKEY,JSON.stringify(S.order))}catch(e){}save()}
+applyOrder();
+{
+  const app=$('app');let tm=null,drag=null,sx=0,sy=0,px=0,py=0,lockUntil=0,raf=0,kill=false;
+  const secs=()=>[...app.querySelectorAll(':scope>section[data-k]')];
+  const begin=(x,y,t)=>{
+    if(drag||app.classList.contains('setting'))return;
+    const el=t.closest&&t.closest('section[data-k]');if(!el||t.closest('input,textarea,.strip'))return;
+    sx=px=x;sy=py=y;clearTimeout(tm);
+    tm=setTimeout(()=>{const r=el.getBoundingClientRect();drag={el,gx:x-r.left,gy:y-r.top,tx:0,ty:0};el.classList.add('lift');app.classList.add('dragging');
+      try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}loop()},420);
+  };
+  const cancel=()=>{clearTimeout(tm);tm=null};
+  const place=()=>{const d=drag;const r=d.el.getBoundingClientRect(),lx=r.left-d.tx,ly=r.top-d.ty;
+    d.tx=px-d.gx-lx;d.ty=py-d.gy-ly;d.el.style.transform=`translate(${d.tx}px,${d.ty}px)`};
+  const flip=fn=>{const others=secs().filter(e=>e!==drag.el),before=new Map(others.map(e=>[e,e.getBoundingClientRect()]));
+    fn();
+    others.forEach(e=>{const a=before.get(e),b=e.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)return;
+      e.style.transition='none';e.style.transform=`translate(${dx}px,${dy}px)`;e.getBoundingClientRect();
+      e.style.transition='transform .2s ease';e.style.transform='';setTimeout(()=>{e.style.transition=''},220)});
+    lockUntil=performance.now()+210};
+  const hit=()=>{if(performance.now()<lockUntil)return;
+    const list=secs();for(const e of list){if(e===drag.el)continue;const r=e.getBoundingClientRect();
+      if(px>=r.left&&px<=r.right&&py>=r.top&&py<=r.bottom){const ai=list.indexOf(drag.el),bi=list.indexOf(e);
+        const dr=drag.el.getBoundingClientRect(),lt=dr.top-drag.ty,lb=dr.bottom-drag.ty,same=r.top<lb-4&&r.bottom>lt+4;
+        const cx=r.left+r.width/2,cy=r.top+r.height/2;
+        const go=same?(ai<bi?px>cx:px<cx):(ai<bi?py>cy:py<cy);if(!go)return;
+        flip(()=>app.insertBefore(drag.el,ai<bi?e.nextSibling:e));place();return}}};
+  const loop=()=>{if(!drag)return;const H=innerHeight,edge=90;let v=0;
+    if(py<edge)v=-Math.ceil((edge-py)/6);else if(py>H-edge-40)v=Math.ceil((py-(H-edge-40))/6);
+    if(v)scrollBy(0,v);place();hit();raf=requestAnimationFrame(loop)};
+  const end=()=>{cancel();if(!drag)return;cancelAnimationFrame(raf);const d=drag;drag=null;kill=true;setTimeout(()=>kill=false,50);
+    d.el.style.transition='transform .18s ease';d.el.style.transform='';
+    setTimeout(()=>{d.el.style.transition='';d.el.classList.remove('lift')},190);app.classList.remove('dragging');saveOrder()};
+  const mv=(x,y,e)=>{px=x;py=y;if(drag){e.cancelable&&e.preventDefault();place();hit();return}if(tm&&Math.hypot(x-sx,y-sy)>14)cancel()};
+  app.addEventListener('touchstart',e=>{if(e.touches.length===1)begin(e.touches[0].clientX,e.touches[0].clientY,e.target)},{passive:true});
+  app.addEventListener('touchmove',e=>{const t=e.touches[0];if(t)mv(t.clientX,t.clientY,e)},{passive:false});
+  app.addEventListener('touchend',end);app.addEventListener('touchcancel',e=>{if(!drag)cancel()});
+  app.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0)begin(e.clientX,e.clientY,e.target)});
+  addEventListener('pointermove',e=>{if(e.pointerType!=='touch')mv(e.clientX,e.clientY,e)});
+  addEventListener('pointerup',e=>{if(e.pointerType!=='touch')end()});
+  app.addEventListener('click',e=>{if(kill){e.stopPropagation();e.preventDefault()}},true);
+  app.addEventListener('contextmenu',e=>{if(tm||drag)e.preventDefault()});
+  app.addEventListener('dragstart',e=>e.preventDefault());
+}
 
 render();
 window.ledgerFocus=()=>{setOpen&&$('set').classList.contains('open')&&setOpen(false);const q=$('q');q.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>q.focus({preventScroll:true}),250)};
