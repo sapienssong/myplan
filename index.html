@@ -519,6 +519,13 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .cal>span{display:grid;place-items:center;height:28px;width:100%;font-weight:800}
 .cd{width:46px;height:46px;min-height:0;aspect-ratio:auto;font-variant-numeric:tabular-nums}
 .cd .num{display:block;line-height:1}
+
+/* 헤더 톱니바퀴 + 하단 메뉴는 오늘/+ 두 개 */
+.hd2{grid-template-columns:48px minmax(0,1fr) auto!important}
+.hbt{display:flex;gap:8px;align-items:center}
+#gear[aria-pressed=true]{background:#fff;color:#131313}
+#t-list{display:none!important}
+.dock{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>
 </head>
 <body>
@@ -545,7 +552,7 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 <g mask="url(#m)"><rect width="512" height="512" fill="#f6f8f2"/>
 <circle cx="170" cy="250" r="150" fill="url(#gp)"/><circle cx="380" cy="320" r="150" fill="url(#gm)"/><circle cx="340" cy="150" r="130" fill="url(#gl)"/><circle cx="430" cy="250" r="90" fill="url(#gs)"/></g>
 <g transform="translate(-10 0)"><ellipse cx="338" cy="236" rx="13" ry="19" fill="#12202c"/><ellipse cx="380" cy="236" rx="13" ry="19" fill="#12202c"/></g>
-</svg></span><div class="hello"><h1>MYPLAN</h1><div class="date" id="date"></div></div><button class="bell" id="bell" aria-label="놓친 것 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b id="bellN" hidden></b></button></header>
+</svg></span><div class="hello"><h1>MYPLAN</h1><div class="date" id="date"></div></div><span class="hbt"><button class="bell" id="bell" aria-label="놓친 것 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b id="bellN" hidden></b></button><button class="bell" id="gear" aria-label="설정" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></header>
   <div id="say" hidden></div>
   <section class="hero2 sw" id="stat" data-sec="hero"></section>
   <section id="v-today"></section>
@@ -1285,6 +1292,7 @@ function keepCal(fn){
 }
 function setTab(t){tab=t;$('#v-today').style.minHeight='';
   for(const k of ['today','cal','list']){$('#t-'+k).setAttribute('aria-selected',k===t);$('#v-'+k).hidden=k!==t}
+  $('#gear').setAttribute('aria-pressed',String(t==='list'));
   render();}
 
 let tt;function toastU(m,fn){const e=$('#toast');e.textContent=m+' ';const b=document.createElement('button');b.type='button';b.className='undo';b.textContent='되돌리기';b.addEventListener('click',()=>{e.hidden=true;fn()});e.appendChild(b);e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,5500)}
@@ -1449,6 +1457,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='notif'){try{Notification.requestPermission().then(r=>toast(r==='granted'?'알림을 켰어요 (이 화면이 열려 있을 때)':'이 화면에서는 알림이 막혀 있어요')).catch(()=>toast('이 화면에서는 알림이 막혀 있어요'))}catch(err){toast('이 화면에서는 알림이 막혀 있어요')}}
 });
 for(const k of ['today','cal','list'])$('#t-'+k).addEventListener('click',()=>setTab(k));
+$('#gear').addEventListener('click',()=>{setTab(tab==='list'?'today':'list');window.scrollTo(0,0)});
 $('#bell').addEventListener('click',()=>{setTab('today');const l=document.querySelector('.late');if(l)l.scrollIntoView({behavior:'smooth',block:'center'})});
 
 /* 백업·내보내기 */
