@@ -526,6 +526,13 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 #gear[aria-pressed=true]{background:#fff;color:#131313}
 #t-list{display:none!important}
 .dock{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* 주문 팝업 */
+#ordpop{position:fixed;inset:0;z-index:70;background:rgba(8,14,20,.72);display:grid;place-items:center;padding:20px}
+.opbx{width:min(420px,100%);max-height:80dvh;overflow:auto;background:var(--card);color:#131313;border-radius:28px;padding:22px}
+.opbx h2{margin:0 0 4px;font-size:22px;font-weight:800}
+.oprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1.5px solid rgba(0,0,0,.12)}
+.oprow .nm{font-size:17px;font-weight:800;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -628,8 +635,9 @@ const isRec=it=>it.kind==='med'||it.kind==='routine';
 const LS='chaenggim.v1';
 const LATE=90; // 몇 분 지나면 '놓침'으로 표시
 
-let S={items:[],days:{},dirty:{},settings:{lowCount:7,lowDays:7}};
-try{const c=JSON.parse(localStorage.getItem(LS));if(c&&c.items)S={items:c.items,days:c.days||{},dirty:c.dirty||{},settings:{lowCount:7,lowDays:7,...(c.settings||{})}}}catch(e){}
+const migLow=st=>{if(st.lowV!==2){st.lowCount=5;st.lowDays=5;st.lowV=2}return st};
+let S={items:[],days:{},dirty:{},settings:{lowCount:5,lowDays:5,lowV:2}};
+try{const c=JSON.parse(localStorage.getItem(LS));if(c&&c.items)S={items:c.items,days:c.days||{},dirty:c.dirty||{},settings:migLow({lowCount:5,lowDays:5,...(c.settings||{})})}}catch(e){}
 let db=null,cfgReady=false,tab='today',editId=null,curDay=dkey(new Date());
 const notified=new Set();
 
@@ -704,7 +712,7 @@ function remain(it){
 }
 const stockUnit=it=>it.stockMode==='days'?'일치':'개';
 const stockTxt=it=>{const r=remain(it);return r===0?(it.stockMode==='days'?'약이 다 떨어졌어요':'다 떨어졌어요'):`남은 ${r}${stockUnit(it)}`};
-const lowAt=it=>it.stockMode==='days'?(S.settings?.lowDays??7):(S.settings?.lowCount??7);
+const lowAt=it=>it.stockMode==='days'?(S.settings?.lowDays??5):(S.settings?.lowCount??5);
 const snzN=id=>S.settings?.snzLog?.[dkey(new Date())]?.[id]||0;
 function snooze(id,m){
   const it=S.items.find(x=>x.id===id);if(!it)return;
@@ -803,8 +811,8 @@ function stockBlk(){
   return `<h2 class="sec">약 남은 수량</h2><div class="blk skb"><p class="sdesc">약·루틴을 이행하면 개수는 1개씩 자동으로 줄고, 일수는 하루가 지나면 1일씩 줄어요.</p>
     ${meds.length?rows:'<p class="sdesc">추가한 약이 없어요.</p>'}
     <div class="lows"><div style="font-size:14px;font-weight:700">전체 설정 · 주문 알림 기준</div>
-      <label class="rg2"><span>개수 기준 <b class="num" id="lc-v">${st.lowCount??7}개</b> 이하</span><input id="g-lowc" type="range" min="0" max="100" step="1" value="${st.lowCount??7}"></label>
-      <label class="rg2"><span>일수 기준 <b class="num" id="ld-v">${st.lowDays??7}일</b> 이하</span><input id="g-lowd" type="range" min="0" max="60" step="1" value="${st.lowDays??7}"></label></div></div>`;
+      <label class="rg2"><span>개수 기준 <b class="num" id="lc-v">${st.lowCount??5}개</b> 이하</span><input id="g-lowc" type="range" min="0" max="100" step="1" value="${st.lowCount??5}"></label>
+      <label class="rg2"><span>일수 기준 <b class="num" id="ld-v">${st.lowDays??5}일</b> 이하</span><input id="g-lowd" type="range" min="0" max="60" step="1" value="${st.lowDays??5}"></label></div></div>`;
 }
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='g-lowc'||t.id==='g-lowd'){const k=t.id==='g-lowc'?'lowCount':'lowDays';S.settings={...(S.settings||{}),[k]:+t.value};$(t.id==='g-lowc'?'#lc-v':'#ld-v').textContent=t.value+(t.id==='g-lowc'?'개':'일');clearTimeout(window._lt);window._lt=setTimeout(()=>{saveCfg();render()},500)}
@@ -1262,6 +1270,23 @@ document.addEventListener('pointercancel',e=>{clearTimeout(lpT);lpStart=null;if(
 document.addEventListener('touchmove',e=>{if(dragSt){e.preventDefault();const t=e.touches&&e.touches[0];if(t)dragMove(t.clientY,t.clientX)}},{passive:false});
 for(const t of ['touchend','touchcancel'])document.addEventListener(t,()=>{clearTimeout(lpT);lpStart=null;dragEnd()});
 document.addEventListener('contextmenu',e=>{if(dragSt||e.target.closest('.sw'))e.preventDefault()});
+
+/* 주문 팝업: 남은 수량이 기준 이하면 하루 한 번 팝업 */
+function ordPopup(){
+  const old=document.getElementById('ordpop');
+  if(tab!=='today'||dragSt||$('#dlg').open){if(old)old.remove();return}
+  const k=dkey(new Date()),dis=S.settings?.ordDismiss,ids=dis&&dis.k===k?dis.ids:[];
+  const o=needOrder().filter(it=>!ids.includes(it.id));
+  if(!o.length){if(old)old.remove();return}
+  const sig=o.map(x=>x.id+remain(x)).join('|');
+  if(old&&old.dataset.sig===sig)return;
+  if(old)old.remove();
+  const d=document.createElement('div');d.id='ordpop';d.dataset.sig=sig;
+  d.innerHTML=`<div class="opbx" role="alertdialog" aria-label="주문할 때가 됐어요"><h2>주문할 때가 됐어요</h2><p class="sdesc">남은 수량이 적어요. 떨어지기 전에 주문해 주세요.</p>`
+    +o.map(it=>`<div class="oprow"><div><div class="nm">${esc(it.name)}</div><span class="tag warn">${esc(stockTxt(it))}</span></div>${(it.cp&&it.cp.trim())?`<a class="pillb solid" href="${esc(cpUrl(it))}" target="_blank" rel="noopener noreferrer">주문하기</a>`:'<span class="sdesc" style="margin:0">링크 없음</span>'}</div>`).join('')
+    +`<div class="btns" style="margin-top:14px"><button type="button" class="pillb" data-opx>오늘은 닫기</button></div></div>`;
+  document.body.appendChild(d);
+}
 function render(){
   if(dragSt)return;applyBig();
   const list=todayList();
@@ -1272,6 +1297,7 @@ function render(){
   if(tab==='cal')renderCal();
   applyOrder();
   $('#hint').hidden=tab!=='today';
+  ordPopup();
 }
 
 
@@ -1356,7 +1382,7 @@ function openForm(id,pre){
   $('#f-qty0').value=r0!==null&&it.perDay?r0*it.perDay:'';
   paintStk();
   fPh=[...(it?.photos||[])];paintPh();paintTime();
-  paintForm();$('#dlg').show();$('#dbk').hidden=false;paintTime();
+  paintForm();$('#dlg').show();$('#dbk').hidden=false;paintTime();ordPopup();
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function addItem(p){S.items.push({id:uid(),days:[],created:dkey(new Date()),...p});saveCfg();render();toast(`${p.name} 추가했어요`)}
@@ -1428,6 +1454,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.wd){const k=b.dataset.wd;calSel=k;const d=pk(k);calM=new Date(d.getFullYear(),d.getMonth(),1);loadDay(k).then(()=>render());render();return}
   if(b.dataset.my){mlYear=b.dataset.my;const ml=S.settings?.moodLog||{},ks=Object.keys(ml).filter(k=>k.startsWith(mlYear)).sort();mlOpen=new Set(ks.length?[ks[ks.length-1].slice(0,7)]:[]);renderList();return}
   if(b.dataset.mm){mlOpen=mlOpen||new Set();mlOpen.has(b.dataset.mm)?mlOpen.delete(b.dataset.mm):mlOpen.add(b.dataset.mm);renderList();return}
+  if(b.hasAttribute('data-opx')){const k=dkey(new Date());S.settings=S.settings||{};S.settings.ordDismiss={k,ids:needOrder().map(x=>x.id)};saveCfg();ordPopup();return}
   if(b.dataset.sn){const [i,m]=b.dataset.sn.split('|');snooze(i,+m);return}
   if(b.dataset.sd){const g=b.dataset.sd;shownDone.has(g)?shownDone.delete(g):shownDone.add(g);render();return}
   if(b.dataset.usk){const k=dkey(new Date());if(day(k).skip)delete day(k).skip[b.dataset.usk];saveDay(k);render();return}
@@ -1540,7 +1567,7 @@ async function boot(){
     db.doc('me/config').onSnapshot(s=>{
       if(s.metadata?.fromCache&&!s.exists)return;
       clearTimeout(to);
-      if(s.exists&&s.data().settings)S.settings={lowCount:7,lowDays:7,...s.data().settings};
+      if(s.exists&&s.data().settings)S.settings=migLow({lowCount:5,lowDays:5,...s.data().settings});
       const remote=s.exists?(s.data().items||[]).map(x=>({...x,days:[...(x.days||[])]})):[];
       if(!cfgReady&&S.dirty['me/config']){
         const byId=new Map(remote.map(x=>[x.id,x]));S.items.forEach(x=>byId.set(x.id,x));
