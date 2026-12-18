@@ -575,8 +575,8 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
   <button id="fab" aria-label="새로 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>추가</button>
 </nav>
 
-<dialog id="xdlg"><div class="xbox"><h2 id="xt"></h2><p id="xd" class="sdesc"></p><textarea id="xta" rows="9" spellcheck="false"></textarea>
-  <div class="btns" style="margin-top:12px"><button class="pillb solid" id="xsave">파일로 저장</button><button class="pillb solid" id="xdo" hidden>불러오기</button><button class="pillb" id="xcopy">복사</button><button class="pillb" id="xclose">닫기</button></div></div></dialog>
+<dialog id="xdlg"><div class="xbox"><h2 id="xt"></h2><p id="xd" class="sdesc"></p><label class="ckl" id="xph" hidden><input type="checkbox" id="xphc"> 사진도 포함 (용량이 커져요)</label><textarea id="xta" rows="9" spellcheck="false"></textarea>
+  <div class="btns" style="margin-top:12px"><label class="pillb solid filebtn" id="xfile" hidden>파일 선택<input id="xfin" type="file" accept=".json,application/json,text/plain" hidden></label><button class="pillb solid" id="xsave">파일로 저장</button><button class="pillb solid" id="xdo" hidden>불러오기</button><button class="pillb" id="xcopy">복사</button><button class="pillb" id="xclose">닫기</button></div></div></dialog>
 
 <div id="dbk" hidden></div>
 <dialog id="dlg">
@@ -1425,7 +1425,7 @@ $('#frm').addEventListener('submit',e=>{e.preventDefault();
 });
 $('#fab').addEventListener('click',()=>openForm(null,tab==='cal'?{kind:'event',date:calSel}:null));
 document.addEventListener('change',async e=>{
-  const inp=e.target;if(inp.type!=='file'||!inp.files?.length)return;
+  const inp=e.target;if(inp.type!=='file'||inp.id==='xfin'||!inp.files?.length)return;
   const files=[...inp.files];inp.value='';
   const got=await upMany(files);if(!got.length)return;
   if(inp.id==='f-photo'){fPh=[...fPh,...got];paintPh();toast(`사진 ${got.length}장 붙였어요`);return}
@@ -1466,8 +1466,8 @@ document.addEventListener('click',e=>{
   if(b.id==='rep-t'){repOpen=!repOpen;render();return}
   if(b.id==='xj'||b.id==='xc'||b.id==='xi'){openX(b.id);return}
   if(b.id==='xclose'){$('#xdlg').close();return}
-  if(b.id==='xcopy'){const t=$('#xta');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('복사했어요')).catch(()=>{document.execCommand('copy');toast('복사했어요')})}catch(e){try{document.execCommand('copy');toast('복사했어요')}catch(e2){toast('길게 눌러서 직접 복사해 주세요')}}return}
-  if(b.id==='xsave'){const m=xMode;dlFile(m==='xc'?'myplan-기록.csv':'myplan-백업.json',$('#xta').value,m==='xc'?'text/csv':'application/json');return}
+  if(b.id==='xcopy'){const t=$('#xta');t.focus();t.setSelectionRange(0,t.value.length);try{navigator.clipboard.writeText(t.value).then(()=>toast('복사했어요')).catch(()=>{document.execCommand('copy');toast('복사했어요')})}catch(e){try{document.execCommand('copy');toast('복사했어요')}catch(e2){toast('길게 눌러서 직접 복사해 주세요')}}return}
+  if(b.id==='xsave'){const m=xMode;dlFile(m==='xc'?'myplan-records.csv':'myplan-backup.json',$('#xta').value,m==='xc'?'text/csv':'application/json');return}
   if(b.id==='xdo'){doImport(b);return}
   if(b.dataset.lb){$('#lbimg').src=b.dataset.lb;$('#lb').showModal();return}
   if(b.dataset.fph){fPh=fPh.filter(r=>r.id!==b.dataset.fph);paintPh();return}
@@ -1488,16 +1488,27 @@ $('#gear').addEventListener('click',()=>{setTab(tab==='list'?'today':'list');win
 $('#bell').addEventListener('click',()=>{setTab('today');const l=document.querySelector('.late');if(l)l.scrollIntoView({behavior:'smooth',block:'center'})});
 
 /* 백업·내보내기 */
-let xMode='xj';
+let xMode='xj',xBak=null;
+const stripPh=a=>(a||[]).map(p=>{const q={...p};delete q.d;return q});
+function paintBak(){
+  const withPh=$('#xphc').checked,o=JSON.parse(JSON.stringify(xBak));
+  if(!withPh){o.items.forEach(it=>{if(it.photos)it.photos=stripPh(it.photos)});Object.values(o.days).forEach(v=>{if(v.photos)v.photos=stripPh(v.photos)})}
+  const t=JSON.stringify(o);$('#xta').value=t;
+  $('#xd').textContent=`약·루틴·일정·설정·기록이 들어 있어요 (${t.length>1e6?(t.length/1e6).toFixed(1)+'MB':Math.max(1,Math.round(t.length/1024))+'KB'}). 파일로 저장해 두세요. ${withPh?'사진도 포함했어요.':'사진 파일은 용량이 커서 뺐어요.'}`;
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='xphc'&&xBak)paintBak();
+  if(e.target.id==='xfin'){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#xta').value=String(r.result||'');const bt=$('#xdo');delete bt.dataset.sure;bt.textContent='불러오기';toast('파일을 읽었어요. 불러오기를 눌러 주세요')};r.onerror=()=>toast('파일을 읽지 못했어요');r.readAsText(f);e.target.value=''}
+});
 async function openX(m){
   xMode=m;const dlg=$('#xdlg'),ta=$('#xta');
-  $('#xsave').hidden=m==='xi';$('#xcopy').hidden=m==='xi';$('#xdo').hidden=m!=='xi';ta.readOnly=m!=='xi';
-  if(m==='xi'){$('#xt').textContent='백업 불러오기';$('#xd').textContent='내보낸 백업 내용을 아래에 붙여 넣고 불러오기를 눌러요. 지금 데이터는 백업 내용으로 바뀌어요.';ta.value='';$('#xdo').textContent='불러오기';delete $('#xdo').dataset.sure;dlg.showModal();return}
+  $('#xsave').hidden=m==='xi';$('#xcopy').hidden=m==='xi';$('#xdo').hidden=m!=='xi';$('#xfile').hidden=m!=='xi';$('#xph').hidden=m!=='xj';ta.readOnly=m!=='xi';
+  if(m==='xi'){$('#xt').textContent='백업 불러오기';$('#xd').textContent='저장해 둔 백업 파일을 "파일 선택"으로 고르거나, 백업 내용을 아래에 붙여 넣고 불러오기를 눌러요. 지금 데이터는 백업 내용으로 바뀌어요.';ta.value='';$('#xdo').textContent='불러오기';delete $('#xdo').dataset.sure;dlg.showModal();return}
   $('#xt').textContent=m==='xj'?'백업 내보내기':'진료용 복용 기록 (최근 90일)';$('#xd').textContent='불러오는 중…';ta.value='';dlg.showModal();
   const ds=[...Array(90)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-89+i);return d});
   await Promise.all(ds.map(d=>loadDay(dkey(d))));
   if(m==='xj'){const days={};Object.entries(S.days).forEach(([k,v])=>{if(Object.keys(v.checks||{}).length||(v.photos||[]).length||v.mood||Object.keys(v.qty||{}).length||Object.keys(v.skip||{}).length)days[k]={checks:v.checks||{},photos:v.photos||[],mood:v.mood||null,qty:v.qty||{},skip:v.skip||{}}});
-    ta.value=JSON.stringify({app:'MYPLAN',v:1,at:new Date().toISOString(),items:S.items,settings:S.settings||{},days});$('#xd').textContent='이 내용을 파일로 저장하거나 복사해 두세요. (사진 파일 자체는 포함되지 않아요)'}
+    xBak={app:'MYPLAN',v:1,at:new Date().toISOString(),items:S.items,settings:S.settings||{},days};paintBak()}
   else{const tk=dkey(new Date()),rows=['날짜,항목,종류,예정 시간,체크 시간,상태'];
     ds.forEach(d=>{const k=dkey(d),ck=S.days[k]?.checks||{};S.items.filter(it=>isRec(it)&&appliesOn(it,d)&&(!it.created||it.created<=k)).sort((a,b)=>mins(a.time)-mins(b.time)).forEach(it=>{
       const c=ck[it.id];rows.push([k,it.name.replace(/,/g,' '),KIND[it.kind],it.time||'',c||'',c?'완료':k===tk?'오늘 미완':'놓침'].join(','))})});
@@ -1505,16 +1516,22 @@ async function openX(m){
     ta.value='\ufeff'+rows.join('\n');$('#xd').textContent='엑셀이나 병원 제출용으로 쓸 수 있어요. 파일로 저장하거나 복사해 붙여 넣어요.'}
 }
 async function dlFile(name,text,mime){
+  const blob=new Blob([text],{type:mime+';charset=utf-8'});
   try{const d=await window.claude?.use?.('downloads');
-    if(!d){toast('이 화면에서는 파일 저장이 안 돼요. 복사를 눌러 주세요');return}
-    await d.save({filename:name,data:new Blob([text],{type:mime+';charset=utf-8'})});toast('저장했어요')}
-  catch(e){toast('저장이 취소됐거나 막혔어요. 복사를 눌러 주세요')}
+    if(d){await d.save({filename:name,data:blob});toast('저장했어요');return}}catch(e){}
+  try{const file=new File([blob],name,{type:mime});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('저장·공유 창을 열었어요');return}}
+  catch(e){if(e&&e.name==='AbortError'){toast('저장을 취소했어요');return}}
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('파일로 저장했어요 (다운로드 폴더)')}
+  catch(e){toast('저장이 막혔어요. 복사를 눌러 붙여 넣어 주세요')}
 }
 function doImport(b){
   let d;try{d=JSON.parse($('#xta').value.trim())}catch(e){toast('백업 내용이 올바르지 않아요');return}
   if(!d||d.app!=='MYPLAN'||!Array.isArray(d.items)){toast('MYPLAN 백업이 아니에요');return}
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 덮어쓸까요?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='불러오기'}},3500);return}
-  S.items=d.items.filter(it=>it&&it.id&&it.name&&it.kind);S.settings=d.settings||{};
+  const oldPh=new Map();S.items.forEach(it=>(it.photos||[]).forEach(p=>p&&p.id&&oldPh.set(p.id,p)));
+  S.items=d.items.filter(it=>it&&it.id&&it.name&&it.kind);S.settings=migLow(d.settings||{});
+  S.items.forEach(it=>{if(it.photos)it.photos=it.photos.map(p=>p&&!p.a&&!p.d&&oldPh.get(p.id)?oldPh.get(p.id):p)});
   Object.entries(d.days||{}).forEach(([k,v])=>{const dd=day(k);dd.checks={...(v.checks||{}),...dd.checks};dd.photos=mergePh(v.photos,dd.photos);if(v.mood)dd.mood=v.mood;if(v.qty)dd.qty={...v.qty,...(dd.qty||{})};if(v.skip)dd.skip={...v.skip,...(dd.skip||{})};saveDay(k)});
   saveCfg();$('#xdlg').close();render();toast('백업을 불러왔어요');
 }
