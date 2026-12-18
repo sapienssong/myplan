@@ -533,6 +533,29 @@ dialog input,dialog select,dialog textarea{border-radius:14px}
 .opbx h2{margin:0 0 4px;font-size:22px;font-weight:800}
 .oprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1.5px solid rgba(0,0,0,.12)}
 .oprow .nm{font-size:17px;font-weight:800;margin-bottom:4px}
+
+/* ===== 레이아웃 정리 (아이폰 폭) ===== */
+body{word-break:keep-all;overflow-wrap:break-word}
+/* 하루 마무리: 이름이 길면 버튼이 아래 줄로 */
+.wrow{flex-wrap:wrap;row-gap:8px}
+.wrow>:first-child{flex:1 1 150px;min-width:0}
+.wrow .wbt{flex:none;margin-left:auto}
+.wbt .pillb{white-space:nowrap}
+/* 설정 체크박스 줄 간격 */
+.ckl{padding:6px 0;min-height:40px}
+.ckl input{accent-color:#131313;flex:none}
+#v-list .blk label.ckl{margin:0}
+/* 백업 버튼 */
+#v-list .blk.sky .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#v-list .blk.sky .btns .pillb{width:100%;justify-content:center;text-align:center}
+#v-list .blk.sky .btns .pillb:last-child:nth-child(odd){grid-column:1/-1}
+/* 목표량 막대 높이 */
+.gbars{height:44px}
+/* 추가 창 하단 고정줄 */
+#frm>.btns{box-shadow:none;border-top:1.5px solid rgba(0,0,0,.1)}
+
+input[type=checkbox]{min-height:0;height:22px;width:22px;padding:0;margin:0;border:0;background:none;border-radius:5px;accent-color:#131313;color-scheme:light}
+.ckl{min-height:36px;padding:4px 0}
 </style>
 </head>
 <body>
@@ -891,7 +914,7 @@ function recBlk(k){
   const row=it=>{const c=E.ck[it.id];const st=c?`${esc(c)} 완료`:fut?'예정':(S.days[k]?.skip?.[it.id]?'건너뜀':'놓침');
     return `<div class="item ${c?'done':''}"><span class="chk" aria-hidden="true">${c?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag ${!c&&!fut?'warn':''}">${st}</span>${it.meal?`<span class="tag">${esc(it.meal)}</span>`:''}${it.kind==='med'?'<span>약</span>':''}</div></div><div class="tcol"><div class="time num">${esc(it.time||'')}</div></div></div>`};
   const evr=it=>`<div class="item ${it.doneAt?'done':''}"><span class="chk" aria-hidden="true">${it.doneAt?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">일정</span>${it.note?`<span>${esc(it.note)}</span>`:''}</div></div><div class="tcol"><div class="time num">${it.time?esc(it.time):'종일'}</div></div></div>`;
-  const tkr=it=>`<div class="item ${it.doneAt?'done':''}"><span class="chk" aria-hidden="true">${it.doneAt?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">할 일</span></div></div><div class="tcol"></div></div>`;
+  const tkr=it=>`<div class="item ${it.doneAt?'done':''}"><span class="chk" aria-hidden="true">${it.doneAt?CK:''}</span><div><div class="nm">${esc(it.name)}</div><div class="meta"><span class="tag">할 일</span></div></div><div class="tcol"><button class="dots3" data-e="${esc(it.id)}" aria-label="${esc(it.name)} 수정">···</button></div></div>`;
   const _y=new Date();_y.setDate(_y.getDate()-1);
   return `<h2 class="sec">${k===dkey(_y)?'어제의 이행률':fmtD(k)+(fut?' 예정':' 이행률')}</h2><div class="blk lime recb"><div class="wsum"><div><small>${fut?'이 날 예정':'이 날 이행률'}</small><span class="num">${fut?tot+'개':pc+'<sup>%</sup>'}</span></div><span class="wcnt">${fut?'':`${done}번 챙김${tot-done?`<br>${tot-done}번 놓침`:''}`}</span></div>
     ${moodTxt(moodOf(k))?`<p class="sdesc" style="margin:8px 0 4px">${moodTxt(moodOf(k))}</p>`:''}${(()=>{const all=[...E.rc.map(row),...E.ev.map(evr),...E.tk.map(tkr)];return (recMore?all:all.slice(0,5)).join('')+(all.length>5?`<div class="btns" style="justify-content:center;margin-top:10px"><button class="pillb" id="rec-more">${recMore?'접기 −':`더보기 +${all.length-5}`}</button></div>`:'')})()}${!E.rc.length&&!E.ev.length&&!E.tk.length?'<p style="margin:6px 0">이 날은 기록이 없어요.</p>':''}
